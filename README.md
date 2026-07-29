@@ -110,7 +110,19 @@
 
 ## 功能截图
 
-> 截图请参考仓库的 [Releases](https://github.com/YOYOFeelings/astrbot-plugin-group-manager/releases) 与 WebUI 页面预览。
+> 截图位于 [`assets/screenshots/`](assets/screenshots/) 目录，可点击查看大图。
+
+### WebUI 数据看板总览
+
+![数据看板总览](assets/screenshots/dashboard-overview.jpg)
+
+### 数据统计与趋势
+
+![数据统计](assets/screenshots/data-statistics.jpg)
+
+### 每日打卡排行
+
+![打卡排行](assets/screenshots/checkin-ranking.jpg)
 
 ---
 
