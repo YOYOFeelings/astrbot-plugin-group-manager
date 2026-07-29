@@ -1,0 +1,13 @@
+name: astrbot_plugin_group_manager
+display_name: 群管理专属插件
+version: 1.1.0
+author: Your Name
+desc: 群管理专属插件，提供群菜单、数据统计、成员管理等功能
+short_desc: 群管理专属插件，菜单触发、数据统计一站式服务
+support_platforms:
+  - aiocqhttp
+  - qq_official
+  - telegram
+  - discord
+  - lark
+astrbot_version: ">=4.0.0"

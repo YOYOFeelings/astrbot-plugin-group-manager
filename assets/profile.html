@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>个人群聊数据看板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            background: #eef2f6;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            padding: 16px;
+        }
+
+        .dashboard {
+            width: 680px;
+            max-width: 100%;
+            background: #f8fafc;
+            border-radius: 24px;
+            padding: 20px 24px 24px 24px;
+            box-shadow:
+                0 20px 40px -10px rgba(0, 0, 0, 0.08),
+                0 2px 12px 0 rgba(0, 0, 0, 0.02);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(2px);
+        }
+
+        .dashboard::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(245, 158, 11, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 90% 80%, rgba(245, 158, 11, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(145deg, #1e222b, #2a2f3c);
+            border-radius: 16px;
+            padding: 12px 20px;
+            margin-bottom: 18px;
+            box-shadow:
+                0 6px 20px rgba(0, 0, 0, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            border-bottom: 2px solid #f59e0b;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(245, 158, 11, 0.12);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(245, 158, 11, 0.20);
+        }
+
+        .header-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: #fbbf24;
+            stroke-width: 2.2;
+            fill: none;
+        }
+
+        .header-title {
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-title span {
+            font-weight: 400;
+            opacity: 0.5;
+            font-size: 14px;
+            margin-left: 8px;
+            letter-spacing: 0.5px;
+            color: #cbd5e1;
+        }
+
+        .header-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 6px 18px 6px 14px;
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .header-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            display: inline-block;
+            margin-right: 2px;
+            box-shadow: 0 0 12px #4ade80;
+        }
+
+        .header-badge svg {
+            width: 16px;
+            height: 16px;
+            stroke: rgba(255, 255, 255, 0.5);
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .grid {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 14px 16px 12px 16px;
+            border: 1px solid #e9edf2;
+            box-shadow:
+                0 1px 4px rgba(0, 0, 0, 0.02),
+                0 4px 12px rgba(0, 0, 0, 0.02);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 24px;
+            right: 24px;
+            height: 3px;
+            background: linear-gradient(90deg, #f59e0b, #fcd34d, #fef08a);
+            border-radius: 0 0 6px 6px;
+            opacity: 0.6;
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .card-icon {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.06);
+        }
+
+        .card-icon svg {
+            width: 16px;
+            height: 16px;
+            stroke: #f59e0b;
+            stroke-width: 2;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .card-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            letter-spacing: 0.2px;
+        }
+
+        .card-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.2px;
+            line-height: 1.2;
+            padding-left: 36px;
+        }
+
+        .card-value .unit {
+            font-size: 16px;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-left: 4px;
+            letter-spacing: 0;
+        }
+
+        .card-value .role {
+            font-weight: 600;
+            color: #f59e0b;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <header class="header">
+            <div class="header-left">
+                <div class="header-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5z" />
+                        <path d="M12 14c-4.42 0-8 2.69-8 6v2h16v-2c0-3.31-3.58-6-8-6z" />
+                    </svg>
+                </div>
+                <div class="header-title">
+                    个人群聊数据
+                    <span>· 成员面板</span>
+                </div>
+            </div>
+            <div class="header-badge">
+                <span class="dot"></span>
+                活跃 · 今日在线
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+            </div>
+        </header>
+
+        <div class="grid" id="dataGrid">
+            <div class="card" data-key="name">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                    </div>
+                    <span class="card-label">个人名字</span>
+                </div>
+                <div class="card-value" id="val-name">加载中...</div>
+            </div>
+
+            <div class="card" data-key="checkin">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                            <polyline points="12 15 14 17 20 11" />
+                        </svg>
+                    </div>
+                    <span class="card-label">打卡天数</span>
+                </div>
+                <div class="card-value" id="val-checkin">0 <span class="unit">天</span></div>
+            </div>
+
+            <div class="card" data-key="coins">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 6v12" />
+                            <path d="M9 9h4a2 2 0 0 1 0 4h-4" />
+                            <path d="M15 13a2 2 0 0 1 0 4H9" />
+                        </svg>
+                    </div>
+                    <span class="card-label">个人金币</span>
+                </div>
+                <div class="card-value" id="val-coins">0</div>
+            </div>
+
+            <div class="card" data-key="role">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <polyline points="9 12 11 14 15 10" />
+                        </svg>
+                    </div>
+                    <span class="card-label">个人权限</span>
+                </div>
+                <div class="card-value" id="val-role"><span class="role">普通成员</span></div>
+            </div>
+
+            <div class="card" data-key="reported">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                    </div>
+                    <span class="card-label">被举报次数</span>
+                </div>
+                <div class="card-value" id="val-reported">0 <span class="unit">次</span></div>
+            </div>
+
+            <div class="card" data-key="muted">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="8" y1="12" x2="16" y2="12" />
+                        </svg>
+                    </div>
+                    <span class="card-label">禁言次数</span>
+                </div>
+                <div class="card-value" id="val-muted">0 <span class="unit">回</span></div>
+            </div>
+
+            <div class="card" data-key="messages">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M21 11.5C21 16.75 17 21 12 21s-9-4.25-9-9.5S7 2 12 2s9 4.25 9 9.5z" />
+                            <path d="M8 9h8" />
+                            <path d="M8 13h6" />
+                        </svg>
+                    </div>
+                    <span class="card-label">发言总数</span>
+                </div>
+                <div class="card-value" id="val-messages">0 <span class="unit">条</span></div>
+            </div>
+
+            <div class="card" data-key="sleep">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" />
+                            <path d="M12 6v6l4 2" />
+                        </svg>
+                    </div>
+                    <span class="card-label">平均睡眠</span>
+                </div>
+                <div class="card-value" id="val-sleep">0 <span class="unit">小时</span></div>
+            </div>
+
+            <div class="card" data-key="streak">
+                <div class="card-top">
+                    <div class="card-icon">
+                        <svg viewBox="0 0 24 24">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                            <polyline points="17 6 23 6 23 12" />
+                        </svg>
+                    </div>
+                    <span class="card-label">连续打卡</span>
+                </div>
+                <div class="card-value" id="val-streak">0 <span class="unit">天</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>window.PLUGIN_DATA = {{ plugin_data | safe }};</script>
+    <script>
+        (function() {
+            const defaults = {
+                name: '未知用户',
+                checkin: '0',
+                coins: '0',
+                role: '普通成员',
+                reported: '0',
+                muted: '0',
+                messages: '0',
+                sleep: '0',
+                streak: '0'
+            };
+
+            let data = {};
+            if (typeof window.PLUGIN_DATA === 'object' && window.PLUGIN_DATA !== null) {
+                for (let key in defaults) {
+                    if (window.PLUGIN_DATA[key] !== undefined) {
+                        data[key] = window.PLUGIN_DATA[key];
+                    } else {
+                        data[key] = defaults[key];
+                    }
+                }
+            } else {
+                const params = new URLSearchParams(window.location.search);
+                for (let key in defaults) {
+                    if (params.has(key)) {
+                        data[key] = params.get(key);
+                    } else {
+                        data[key] = defaults[key];
+                    }
+                }
+            }
+
+            function setText(id, value, unit) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (unit) {
+                    el.innerHTML = value + ' <span class="unit">' + unit + '</span>';
+                } else {
+                    el.textContent = value;
+                }
+            }
+
+            const nameEl = document.getElementById('val-name');
+            if (nameEl) nameEl.textContent = data.name;
+
+            setText('val-checkin', data.checkin, '天');
+            setText('val-coins', data.coins);
+
+            const roleEl = document.getElementById('val-role');
+            if (roleEl) roleEl.innerHTML = '<span class="role">' + data.role + '</span>';
+
+            setText('val-reported', data.reported, '次');
+            setText('val-muted', data.muted, '回');
+            setText('val-messages', data.messages, '条');
+            setText('val-sleep', data.sleep, '小时');
+            setText('val-streak', data.streak, '天');
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 - 群管理数据看板</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: #0f0c29;
+    }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .login-bg {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      z-index: -1;
+      animation: bgShift 15s ease infinite alternate;
+    }
+
+    @keyframes bgShift {
+      0%   { background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); }
+      50%  { background: linear-gradient(135deg, #1a1a3e 0%, #2d1b69 50%, #1f1f3d 100%); }
+      100% { background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); }
+    }
+
+    .login-bg::before,
+    .login-bg::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.5;
+    }
+
+    .login-bg::before {
+      width: 500px; height: 500px;
+      background: #667eea;
+      top: -150px; left: -100px;
+      animation: floatOrb1 18s ease-in-out infinite;
+    }
+
+    .login-bg::after {
+      width: 400px; height: 400px;
+      background: #764ba2;
+      bottom: -100px; right: -50px;
+      animation: floatOrb2 22s ease-in-out infinite;
+    }
+
+    @keyframes floatOrb1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(100px, 80px) scale(1.1); }
+      66% { transform: translate(-50px, 120px) scale(0.95); }
+    }
+
+    @keyframes floatOrb2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(-80px, -60px) scale(1.05); }
+      66% { transform: translate(60px, -100px) scale(1.1); }
+    }
+
+    .login-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      animation: cardEnter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(30px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .login-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 48px 40px 36px;
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 32px rgba(102, 126, 234, 0.4);
+      position: relative;
+      animation: logoGlow 3s ease-in-out infinite;
+    }
+
+    @keyframes logoGlow {
+      0%, 100% { box-shadow: 0 12px 32px rgba(102, 126, 234, 0.4); }
+      50%      { box-shadow: 0 12px 48px rgba(118, 75, 162, 0.6); }
+    }
+
+    .brand-logo svg {
+      width: 34px;
+      height: 34px;
+      color: #fff;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .input-group .input-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: rgba(255, 255, 255, 0.4);
+      transition: color 0.2s;
+      pointer-events: none;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 14px 16px 14px 48px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      font-size: 14px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+      outline: none;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-sizing: border-box;
+    }
+
+    .login-input::placeholder {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .login-input:focus {
+      border-color: rgba(102, 126, 234, 0.6);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+    }
+
+    .login-input:focus + .input-icon,
+    .input-group:focus-within .input-icon {
+      color: #667eea;
+    }
+
+    .login-error {
+      color: #f87171;
+      font-size: 13px;
+      margin-bottom: 16px;
+      min-height: 20px;
+      padding-left: 4px;
+      transition: opacity 0.2s;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      letter-spacing: 0.02em;
+    }
+
+    .login-btn::before {
+      content: "";
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .login-btn:hover:not(:disabled)::before {
+      left: 100%;
+    }
+
+    .login-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(102, 126, 234, 0.45);
+    }
+
+    .login-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .login-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .login-btn.loading {
+      pointer-events: none;
+    }
+
+    .login-btn .btn-text {
+      transition: opacity 0.2s;
+    }
+
+    .login-btn.loading .btn-text {
+      opacity: 0;
+    }
+
+    .login-btn .spinner {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      opacity: 0;
+      animation: spin 0.7s linear infinite;
+      transition: opacity 0.2s;
+    }
+
+    .login-btn.loading .spinner {
+      opacity: 1;
+    }
+
+    @keyframes spin {
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 36px 24px 28px;
+        border-radius: 16px;
+      }
+      .brand-title {
+        font-size: 20px;
+      }
+      .brand-logo {
+        width: 58px;
+        height: 58px;
+        border-radius: 15px;
+      }
+      .brand-logo svg {
+        width: 28px;
+        height: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+  <div class="login-bg"></div>
+
+  <div class="login-container">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+        <div class="brand-title">群管理数据看板</div>
+        <div class="brand-sub">AstrBot Group Manager</div>
+      </div>
+
+      <div class="input-group">
+        <input type="password" class="login-input" id="tokenInput" placeholder="请输入访问令牌" autocomplete="off" />
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+
+      <div class="login-error" id="loginError"></div>
+
+      <button class="login-btn" id="loginBtn">
+        <span class="btn-text">登 录</span>
+        <span class="spinner"></span>
+      </button>
+
+      <div class="login-footer">© AstrBot Group Manager Plugin</div>
+    </div>
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById('tokenInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+
+    // ===== 粒子背景 =====
+    (function initParticles() {
+      const canvas = document.getElementById('particleCanvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let w, h;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+
+      function Particle() {
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.vy = (Math.random() - 0.5) * 0.4;
+        this.radius = Math.random() * 1.8 + 0.6;
+        this.opacity = Math.random() * 0.5 + 0.1;
+      }
+
+      Particle.prototype.update = function () {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > w) this.vx *= -1;
+        if (this.y < 0 || this.y > h) this.vy *= -1;
+      };
+
+      Particle.prototype.draw = function () {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+        ctx.fill();
+      };
+
+      function drawLinks() {
+        const maxDist = 130;
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < maxDist) {
+              const opacity = (1 - dist / maxDist) * 0.15;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
+              ctx.lineWidth = 0.6;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => { p.update(); p.draw(); });
+        drawLinks();
+        requestAnimationFrame(animate);
+      }
+
+      resize();
+      const count = Math.min(80, Math.floor((w * h) / 15000));
+      for (let i = 0; i < count; i++) particles.push(new Particle());
+      animate();
+
+      window.addEventListener('resize', () => {
+        resize();
+        particles = [];
+        const newCount = Math.min(80, Math.floor((w * h) / 15000));
+        for (let i = 0; i < newCount; i++) particles.push(new Particle());
+      });
+    })();
+
+    // ===== 登录逻辑 =====
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/status');
+        const data = await res.json();
+        if (data.data && data.data.authenticated) {
+          window.location.href = '/';
+        }
+      } catch (e) {}
+    }
+
+    async function doLogin() {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        loginError.textContent = '请输入访问令牌';
+        tokenInput.focus();
+        return;
+      }
+      loginError.textContent = '';
+      loginBtn.classList.add('loading');
+      loginBtn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          window.location.href = '/';
+        } else {
+          loginError.textContent = data.message || '登录失败';
+          loginBtn.classList.remove('loading');
+          loginBtn.disabled = false;
+        }
+      } catch (e) {
+        loginError.textContent = '网络错误，请重试';
+        loginBtn.classList.remove('loading');
+        loginBtn.disabled = false;
+      }
+    }
+
+    loginBtn.addEventListener('click', doLogin);
+    tokenInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+
+    checkAuth();
+  </script>
+</body>
+</html>

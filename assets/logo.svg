@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e88e5;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#1565c0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0d47a1;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="innerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#42a5f5;stop-opacity:0.9" />
+      <stop offset="100%" style="stop-color:#1976d2;stop-opacity:0.9" />
+    </linearGradient>
+    <linearGradient id="gearGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#bbdefb;stop-opacity:0.95" />
+      <stop offset="100%" style="stop-color:#90caf9;stop-opacity:0.95" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0d47a1" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Outer shield -->
+  <path filter="url(#shadow)"
+    d="M100 16
+       L168 44
+       L168 108
+       C168 152 136 176 100 188
+       C64 176 32 152 32 108
+       L32 44
+       Z"
+    fill="url(#shieldGrad)"
+    stroke="#0d47a1"
+    stroke-width="2"
+    stroke-linejoin="round" />
+
+  <!-- Inner shield highlight -->
+  <path
+    d="M100 28
+       L158 52
+       L158 104
+       C158 140 132 160 100 172
+       C68 160 42 140 42 104
+       L42 52
+       Z"
+    fill="none"
+    stroke="#64b5f6"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+    opacity="0.5" />
+
+  <!-- Gear -->
+  <g transform="translate(100, 100)">
+    <g transform="rotate(0)">
+      <!-- Gear teeth -->
+      <rect x="-7" y="-72" width="14" height="14" rx="3" ry="3" fill="url(#gearGrad)" />
+      <rect x="-7" y="58" width="14" height="14" rx="3" ry="3" fill="url(#gearGrad)" />
+      <rect x="-72" y="-7" width="14" height="14" rx="3" ry="3" fill="url(#gearGrad)" />
+      <rect x="58" y="-7" width="14" height="14" rx="3" ry="3" fill="url(#gearGrad)" />
+
+      <!-- Diagonal teeth -->
+      <g transform="rotate(45)">
+        <rect x="-6" y="-66" width="12" height="12" rx="2.5" ry="2.5" fill="url(#gearGrad)" />
+        <rect x="-6" y="54" width="12" height="12" rx="2.5" ry="2.5" fill="url(#gearGrad)" />
+        <rect x="-66" y="-6" width="12" height="12" rx="2.5" ry="2.5" fill="url(#gearGrad)" />
+        <rect x="54" y="-6" width="12" height="12" rx="2.5" ry="2.5" fill="url(#gearGrad)" />
+      </g>
+
+      <!-- Gear body -->
+      <circle cx="0" cy="0" r="48" fill="url(#gearGrad)" stroke="#1565c0" stroke-width="2" />
+
+      <!-- Inner ring -->
+      <circle cx="0" cy="0" r="36" fill="none" stroke="#1565c0" stroke-width="1.5" opacity="0.6" />
+
+      <!-- Gear hub -->
+      <circle cx="0" cy="0" r="18" fill="#1565c0" />
+      <circle cx="0" cy="0" r="10" fill="#0d47a1" />
+      <circle cx="0" cy="0" r="4" fill="#bbdefb" opacity="0.8" />
+
+      <!-- Spokes -->
+      <g stroke="#0d47a1" stroke-width="3" stroke-linecap="round">
+        <line x1="-30" y1="0" x2="-22" y2="0" />
+        <line x1="22" y1="0" x2="30" y2="0" />
+        <line x1="0" y1="-30" x2="0" y2="-22" />
+        <line x1="0" y1="22" x2="0" y2="30" />
+        <line x1="-21" y1="-21" x2="-16" y2="-16" />
+        <line x1="16" y1="16" x2="21" y2="21" />
+        <line x1="-21" y1="21" x2="-16" y2="16" />
+        <line x1="16" y1="-16" x2="21" y2="-21" />
+      </g>
+    </g>
+  </g>
+
+  <!-- Small shield overlay on top of gear -->
+  <path
+    d="M100 56
+       L132 68
+       L132 98
+       C132 120 116 134 100 142
+       C84 134 68 120 68 98
+       L68 68
+       Z"
+    fill="#ffffff"
+    opacity="0.15"
+    stroke="#ffffff"
+    stroke-width="1.2"
+    stroke-linejoin="round" />
+
+  <!-- Border accent lines -->
+  <path
+    d="M100 16 L168 44 L168 108"
+    fill="none"
+    stroke="#64b5f6"
+    stroke-width="2"
+    stroke-linecap="round"
+    opacity="0.7" />
+
+  <path
+    d="M32 44 L32 108 C32 152 64 176 100 188"
+    fill="none"
+    stroke="#90caf9"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    opacity="0.5" />
+
+  <!-- Top highlight glow -->
+  <ellipse cx="100" cy="50" rx="30" ry="12" fill="#90caf9" opacity="0.25" />
+
+  <!-- Bottom accent -->
+  <path
+    d="M88 176 Q100 188 112 176"
+    fill="none"
+    stroke="#64b5f6"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    opacity="0.6" />
+</svg>

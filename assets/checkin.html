@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>每日打卡</title>
+    <style>
+        /* ── 全屏重置 ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            padding: 40px 20px;
+            background: linear-gradient(145deg, #f2f4f8 0%, #e8ebf0 100%);
+            position: relative;
+            transition: background 0.3s ease;
+        }
+
+        /* ── 失败状态背景微调 ── */
+        body.status-fail {
+            background: linear-gradient(145deg, #f8f2f2 0%, #f0e8e8 100%);
+        }
+
+        /* ── 所有内容直接浮在背景上 ── */
+
+        /* 顶部装饰条 */
+        .top-bar {
+            width: 72px;
+            height: 5px;
+            background: linear-gradient(90deg, #f59e0b, #fcd34d);
+            border-radius: 4px;
+            margin-bottom: 28px;
+            flex-shrink: 0;
+            transition: background 0.3s ease;
+        }
+
+        body.status-fail .top-bar {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        /* 状态图标 */
+        .status-icon {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #1e222b, #2a2f3c);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #f59e0b;
+            box-shadow: 0 8px 32px rgba(245, 158, 11, 0.18);
+            margin-bottom: 20px;
+            flex-shrink: 0;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        body.status-fail .status-icon {
+            border-color: #ef4444;
+            box-shadow: 0 8px 32px rgba(239, 68, 68, 0.18);
+        }
+
+        .status-icon svg {
+            width: 56px;
+            height: 56px;
+            stroke: #fbbf24;
+            stroke-width: 3;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.3s ease;
+        }
+
+        body.status-fail .status-icon svg {
+            stroke: #f87171;
+        }
+
+        /* 主标题 */
+        .main-title {
+            font-size: 38px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            flex-shrink: 0;
+        }
+
+        .main-title .highlight-success {
+            color: #f59e0b;
+        }
+
+        .main-title .highlight-fail {
+            color: #ef4444;
+        }
+
+        /* 副标题 */
+        .sub-title {
+            font-size: 16px;
+            color: #94a3b8;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            margin-bottom: 32px;
+            flex-shrink: 0;
+        }
+
+        .sub-title .name {
+            color: #1e222b;
+            font-weight: 600;
+        }
+
+        /* 统计数据 — 并排，无卡片 */
+        .stats-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 48px;
+            padding: 14px 0;
+            border-top: 2px solid rgba(0, 0, 0, 0.05);
+            border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+            margin-bottom: 28px;
+            flex-shrink: 0;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .stat-number {
+            font-size: 42px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+
+        .stat-number .unit {
+            font-size: 17px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-left: 3px;
+        }
+
+        /* 分隔点 */
+        .stat-divider {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        /* 底部信息 */
+        .footer-note {
+            font-size: 14px;
+            color: #94a3b8;
+            letter-spacing: 0.2px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+            flex-shrink: 0;
+        }
+
+        .footer-note .time {
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .footer-note svg {
+            width: 14px;
+            height: 14px;
+            stroke: #94a3b8;
+            stroke-width: 2;
+            fill: none;
+            vertical-align: middle;
+            margin: 0 4px;
+        }
+
+        .footer-note .sep {
+            margin: 0 10px;
+            color: #d1d5db;
+        }
+
+        .footer-note .status-text {
+            font-weight: 600;
+        }
+
+        .footer-note .status-text.success {
+            color: #f59e0b;
+        }
+
+        .footer-note .status-text.fail {
+            color: #ef4444;
+        }
+
+        /* ── 响应式 ── */
+        @media (max-width: 520px) {
+            .status-icon {
+                width: 84px;
+                height: 84px;
+            }
+            .status-icon svg {
+                width: 42px;
+                height: 42px;
+            }
+            .main-title {
+                font-size: 28px;
+            }
+            .sub-title {
+                font-size: 14px;
+                margin-bottom: 24px;
+            }
+            .stats-row {
+                gap: 24px;
+                padding: 10px 0;
+                flex-wrap: wrap;
+            }
+            .stat-number {
+                font-size: 30px;
+            }
+            .stat-number .unit {
+                font-size: 14px;
+            }
+            .stat-divider {
+                display: none;
+            }
+            .top-bar {
+                width: 56px;
+                margin-bottom: 20px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            body {
+                padding: 24px 14px;
+            }
+            .stats-row {
+                flex-direction: column;
+                gap: 12px;
+                border-top: none;
+                border-bottom: none;
+                padding: 4px 0;
+            }
+            .stat-divider {
+                display: none;
+            }
+            .stat-number {
+                font-size: 26px;
+            }
+            .main-title {
+                font-size: 24px;
+            }
+            .status-icon {
+                width: 68px;
+                height: 68px;
+            }
+            .status-icon svg {
+                width: 34px;
+                height: 34px;
+            }
+            .footer-note {
+                font-size: 12px;
+                padding-top: 14px;
+            }
+            .footer-note .sep {
+                margin: 0 6px;
+            }
+        }
+
+        /* ── 打印 ── */
+        @media print {
+            body {
+                background: #f2f4f8 !important;
+                padding: 20px;
+            }
+            .status-icon {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 装饰条 -->
+    <div class="top-bar"></div>
+
+    <!-- 状态图标：成功显示 ✓，失败显示 ✗ -->
+    <div class="status-icon" id="statusIcon">
+        <svg viewBox="0 0 24 24" id="statusSvg">
+            <path id="statusPath" d="M20 6L9 17l-5-5" />
+        </svg>
+    </div>
+
+    <!-- 主标题 -->
+    <div class="main-title" id="mainTitle">
+        打卡<span class="highlight-success" id="highlightWord">成功</span>
+    </div>
+
+    <!-- 副标题 -->
+    <div class="sub-title">
+        <span class="name" id="displayName">qzewxx</span> · <span id="subStatusText">今日已打卡</span>
+    </div>
+
+    <!-- 统计数据 -->
+    <div class="stats-row">
+        <div class="stat-item">
+            <div class="stat-label">连续打卡</div>
+            <div class="stat-number" id="displayStreak">
+                5 <span class="unit">天</span>
+            </div>
+        </div>
+        <span class="stat-divider"></span>
+        <div class="stat-item">
+            <div class="stat-label">总打卡</div>
+            <div class="stat-number" id="displayTotal">
+                128 <span class="unit">次</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="footer-note">
+        <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+        </svg>
+        打卡时间：<span class="time" id="displayTime">2026-07-25 09:30</span>
+        <span class="sep">|</span>
+        <svg viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" />
+            <path d="M12 6v6l4 2" />
+        </svg>
+        状态：<span class="status-text success" id="footerStatusText">成功</span>
+    </div>
+
+    <script>window.PLUGIN_DATA = {{ plugin_data | safe }};</script>
+    <script>
+        (function() {
+            // ── 数据获取 ──
+            let data = {};
+
+            const defaults = {
+                name: 'qzewxx',
+                streak: '5',
+                total: '128',
+                time: null,
+                status: 'fail' // 'success' 或 'fail'
+            };
+
+            if (typeof window.PLUGIN_DATA === 'object' && window.PLUGIN_DATA !== null) {
+                for (let key in defaults) {
+                    if (window.PLUGIN_DATA[key] !== undefined) {
+                        data[key] = window.PLUGIN_DATA[key];
+                    } else {
+                        data[key] = defaults[key];
+                    }
+                }
+            } else {
+                const params = new URLSearchParams(window.location.search);
+                for (let key in defaults) {
+                    if (params.has(key)) {
+                        data[key] = params.get(key);
+                    } else {
+                        data[key] = defaults[key];
+                    }
+                }
+            }
+
+            // 标准化 status
+            const status = (data.status === 'fail' || data.status === 'false' || data.status === '0') ? 'fail' : 'success';
+
+            // ── 工具函数 ──
+            function formatNumber(num) {
+                if (num === undefined || num === null) return '0';
+                let str = String(num).replace(/,/g, '');
+                if (isNaN(str) || str.trim() === '') return num;
+                let parts = str.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                return parts.join('.');
+            }
+
+            // ── DOM 元素 ──
+            const body = document.body;
+            const iconSvg = document.getElementById('statusSvg');
+            const pathEl = document.getElementById('statusPath');
+            const highlightWord = document.getElementById('highlightWord');
+            const mainTitle = document.getElementById('mainTitle');
+            const subStatusText = document.getElementById('subStatusText');
+            const footerStatusText = document.getElementById('footerStatusText');
+
+            // ── 根据状态切换 ──
+            function setStatus(statusVal) {
+                const isSuccess = statusVal === 'success';
+
+                // 1. 身体背景类
+                body.classList.toggle('status-fail', !isSuccess);
+
+                // 2. SVG 路径：成功 ✓ ，失败 ✗
+                if (isSuccess) {
+                    pathEl.setAttribute('d', 'M20 6L9 17l-5-5');
+                } else {
+                    pathEl.setAttribute('d', 'M18 6L6 18M6 6l12 12');
+                }
+
+                // 3. 高亮文字
+                highlightWord.textContent = isSuccess ? '成功' : '失败';
+                highlightWord.className = isSuccess ? 'highlight-success' : 'highlight-fail';
+
+                // 4. 副标题状态文字
+                subStatusText.textContent = isSuccess ? '今日已打卡' : '今日未打卡';
+
+                // 5. 底部状态文字
+                footerStatusText.textContent = isSuccess ? '成功' : '失败';
+                footerStatusText.className = 'status-text ' + (isSuccess ? 'success' : 'fail');
+            }
+
+            // ── 填充数据 ──
+            const nameEl = document.getElementById('displayName');
+            if (nameEl) {
+                nameEl.textContent = data.name || '未命名';
+            }
+
+            const streakEl = document.getElementById('displayStreak');
+            if (streakEl) {
+                const val = data.streak !== undefined ? data.streak : defaults.streak;
+                streakEl.innerHTML = formatNumber(val) + ' <span class="unit">天</span>';
+            }
+
+            const totalEl = document.getElementById('displayTotal');
+            if (totalEl) {
+                const val = data.total !== undefined ? data.total : defaults.total;
+                totalEl.innerHTML = formatNumber(val) + ' <span class="unit">次</span>';
+            }
+
+            const timeEl = document.getElementById('displayTime');
+            if (timeEl) {
+                let timeStr = data.time;
+                if (!timeStr) {
+                    const now = new Date();
+                    const pad = (n) => String(n).padStart(2, '0');
+                    timeStr =
+                        now.getFullYear() + '-' +
+                        pad(now.getMonth() + 1) + '-' +
+                        pad(now.getDate()) + ' ' +
+                        pad(now.getHours()) + ':' +
+                        pad(now.getMinutes());
+                }
+                timeEl.textContent = timeStr;
+            }
+
+            // ── 应用状态 ──
+            setStatus(status);
+
+            // ── 控制台提示 ──
+            console.log('打卡状态:', status === 'success' ? '✅ 成功' : '❌ 失败');
+            console.log('当前数据:', data);
+            console.log('可通过 window.PLUGIN_DATA 或 URL 参数更新数据');
+            console.log('  status 字段: "success" 或 "fail"');
+        })();
+    </script>
+
+</body>
+</html>

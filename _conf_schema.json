@@ -1,0 +1,751 @@
+{
+  "access_config": {
+    "description": "访问权限配置",
+    "type": "object",
+    "items": {
+      "group_whitelist": {
+        "description": "群白名单",
+        "type": "list",
+        "default": [],
+        "hint": "只在此名单中的群生效。留空表示不限制，所有群都生效"
+      },
+      "group_blacklist": {
+        "description": "群黑名单",
+        "type": "list",
+        "default": [],
+        "hint": "此名单中的群完全不响应任何功能。优先级高于白名单"
+      },
+      "admin_whitelist": {
+        "description": "管理员白名单",
+        "type": "list",
+        "default": [],
+        "hint": "可使用管理功能的用户 ID 列表。留空表示只有平台管理员可用"
+      },
+      "strict_whitelist": {
+        "description": "严格白名单模式",
+        "type": "bool",
+        "default": false,
+        "hint": "开启后仅白名单群可用，未配置白名单时所有群都不可用"
+      }
+    }
+  },
+  "menu_config": {
+    "description": "菜单配置",
+    "type": "object",
+    "items": {
+      "menu_trigger": {
+        "description": "菜单触发词",
+        "type": "string",
+        "default": "菜单",
+        "hint": "用户发送此关键词触发菜单，多个触发词用英文逗号分隔"
+      },
+      "menu_title": {
+        "description": "菜单标题",
+        "type": "string",
+        "default": "群管理专属菜单"
+      },
+      "menu_footer": {
+        "description": "菜单底部提示",
+        "type": "string",
+        "default": "发送菜单可重新调出本菜单"
+      },
+      "menu_hint": {
+        "description": "菜单功能提示",
+        "type": "string",
+        "default": "请回复对应关键词查看详情",
+        "hint": "显示在分割线下方的提示文字"
+      },
+      "show_category": {
+        "description": "显示功能分类标签",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后菜单按 基础功能/互动功能/管理功能 分类展示"
+      }
+    }
+  },
+  "menu_modules": {
+    "description": "菜单模块开关",
+    "type": "object",
+    "items": {
+      "welcome_module": {
+        "description": "入群欢迎模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后新成员入群时自动发送欢迎消息"
+      },
+      "stat_module": {
+        "description": "数据统计模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后统计群成员活跃数据"
+      },
+      "personal_info_module": {
+        "description": "个人信息模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后用户可查看自己在群内的活跃信息并支持修改昵称"
+      },
+      "checkin_module": {
+        "description": "每日打卡模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后用户可每日打卡并查看打卡排行"
+      },
+      "func_intro_module": {
+        "description": "功能介绍模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后用户可查看插件功能介绍"
+      },
+      "report_module": {
+        "description": "举报模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后用户可举报违规用户，管理员可查看处理举报"
+      },
+      "admin_module": {
+        "description": "管理功能模块",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后管理员可在群内管理管理员列表（仅管理员可见）"
+      }
+    }
+  },
+  "checkin_config": {
+    "description": "打卡配置",
+    "type": "object",
+    "items": {
+      "checkin_enabled": {
+        "description": "启用打卡功能",
+        "type": "bool",
+        "default": true
+      },
+      "checkin_success_msg": {
+        "description": "打卡成功提示",
+        "type": "string",
+        "default": "打卡成功！今日已打卡，继续保持哦",
+        "hint": "支持变量：{username} 用户名，{days} 连续打卡天数，{total} 累计打卡次数"
+      },
+      "checkin_repeat_msg": {
+        "description": "重复打卡提示",
+        "type": "string",
+        "default": "今天已经打过卡啦，明天再来吧"
+      },
+      "checkin_rank_limit": {
+        "description": "排行榜显示人数",
+        "type": "int",
+        "default": 10,
+        "hint": "打卡排行榜显示前多少名",
+        "slider": {"min": 3, "max": 50, "step": 1}
+      },
+      "checkin_coins_reward": {
+        "description": "打卡获得金币数",
+        "type": "int",
+        "default": 10,
+        "hint": "每次打卡获得的金币数量，后续可调整",
+        "slider": {"min": 1, "max": 100, "step": 1}
+      },
+      "checkin_streak_bonus": {
+        "description": "连续打卡额外金币",
+        "type": "int",
+        "default": 5,
+        "hint": "连续打卡满7天后每次额外获得的金币数",
+        "slider": {"min": 0, "max": 50, "step": 1}
+      }
+    }
+  },
+  "report_config": {
+    "description": "举报配置",
+    "type": "object",
+    "items": {
+      "report_enabled": {
+        "description": "启用举报功能",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后用户可举报违规用户"
+      },
+      "report_cooldown_seconds": {
+        "description": "举报冷却时间(秒)",
+        "type": "int",
+        "default": 60,
+        "hint": "同一用户两次举报的最小间隔时间",
+        "slider": {"min": 0, "max": 3600, "step": 10}
+      },
+      "max_reports_per_day": {
+        "description": "每日举报上限",
+        "type": "int",
+        "default": 5,
+        "hint": "每个用户每天最多举报次数，0表示不限制",
+        "slider": {"min": 0, "max": 20, "step": 1}
+      },
+      "default_mute_minutes": {
+        "description": "默认禁言分钟数",
+        "type": "int",
+        "default": 30,
+        "hint": "举报处理通过后默认禁言时长，0表示不禁言",
+        "slider": {"min": 0, "max": 1440, "step": 5}
+      },
+      "default_warn": {
+        "description": "是否默认警告",
+        "type": "bool",
+        "default": true,
+        "hint": "举报处理通过后是否默认给予警告"
+      },
+      "mute_notify_method": {
+        "description": "禁言通知方式",
+        "type": "string",
+        "default": "both",
+        "hint": "通知被禁言人的方式：private 私信 / group 群内 / both 两者都用"
+      },
+      "warn_method": {
+        "description": "警告发送方式",
+        "type": "string",
+        "default": "private",
+        "hint": "警告消息发送给被举报人的方式：private 私信 / group 群内 / both 两者都用"
+      },
+      "notify_reporter_on_handle": {
+        "description": "处理后是否通知举报人",
+        "type": "bool",
+        "default": true,
+        "hint": "举报被处理后是否通知举报人结果"
+      },
+      "notify_admins_on_report": {
+        "description": "收到举报是否通知管理员",
+        "type": "bool",
+        "default": true,
+        "hint": "有新举报时是否通知所有管理员"
+      },
+      "notify_method": {
+        "description": "通知方式",
+        "type": "string",
+        "default": "private",
+        "hint": "通知管理员的方式：private 私信 / email 邮箱 / both 两者都用"
+      }
+    }
+  },
+  "welcome_config": {
+    "description": "入群管理配置",
+    "type": "object",
+    "items": {
+      "welcome_enabled": {
+        "description": "入群欢迎总开关",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后新成员入群时自动发送欢迎消息"
+      },
+      "welcome_message": {
+        "description": "欢迎消息模板",
+        "type": "text",
+        "default": "欢迎 {username} 加入本群！\n\n请先阅读群规，遵守群内秩序。\n发送「菜单」可查看更多功能。",
+        "hint": "支持变量：{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号，{date} 日期，{time} 时间，{datetime} 日期时间，{weekday} 星期"
+      },
+      "welcome_group": {
+        "description": "是否在群内发送欢迎",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后在群内发送欢迎消息"
+      },
+      "welcome_private": {
+        "description": "是否私聊发送欢迎",
+        "type": "bool",
+        "default": false,
+        "hint": "开启后私聊发送欢迎消息给新成员"
+      },
+      "verify_enabled": {
+        "description": "入群验证总开关",
+        "type": "bool",
+        "default": false,
+        "hint": "开启后新成员入群需要通过数学题验证，验证通过后才发送欢迎消息"
+      },
+      "verify_mode": {
+        "description": "验证模式",
+        "type": "string",
+        "default": "math",
+        "hint": "math=动态数学题（推荐，防机器人效果好），custom=自定义问答"
+      },
+      "verify_send_group": {
+        "description": "是否在群内发送验证消息",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后在群内发送验证消息（@用户）"
+      },
+      "verify_send_private": {
+        "description": "是否私信发送验证消息",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后私信发送验证消息给新成员"
+      },
+      "verify_question": {
+        "description": "自定义验证问题",
+        "type": "text",
+        "default": "请回答：本群的群规是什么？",
+        "hint": "仅自定义问答模式生效"
+      },
+      "verify_answer": {
+        "description": "自定义验证答案",
+        "type": "text",
+        "default": "遵守群规，友好交流",
+        "hint": "仅自定义问答模式生效，多个答案用英文逗号分隔"
+      },
+      "verify_timeout": {
+        "description": "验证超时时间（秒）",
+        "type": "int",
+        "default": 300,
+        "hint": "新成员需要在多少秒内完成验证，超时则执行失败动作",
+        "slider": {"min": 60, "max": 3600, "step": 30}
+      },
+      "verify_max_retries": {
+        "description": "最大答错次数",
+        "type": "int",
+        "default": 3,
+        "hint": "答错次数超过后直接踢出，0表示不限制",
+        "slider": {"min": 0, "max": 10, "step": 1}
+      },
+      "verify_warning_time": {
+        "description": "超时前警告时间（秒）",
+        "type": "int",
+        "default": 60,
+        "hint": "超时前多少秒发送警告消息，0表示不发送警告",
+        "slider": {"min": 0, "max": 300, "step": 10}
+      },
+      "verify_kick_delay": {
+        "description": "踢出延迟（秒）",
+        "type": "int",
+        "default": 5,
+        "hint": "发送验证失败消息后延迟多少秒踢出",
+        "slider": {"min": 0, "max": 60, "step": 1}
+      },
+      "verify_fail_action": {
+        "description": "验证失败动作",
+        "type": "string",
+        "default": "kick",
+        "hint": "验证失败或超时时执行的动作：kick=踢出，mute=禁言，warn=仅警告"
+      },
+      "verify_mute_duration": {
+        "description": "验证失败禁言时长（分钟）",
+        "type": "int",
+        "default": 60,
+        "hint": "仅失败动作为禁言时生效",
+        "slider": {"min": 1, "max": 1440, "step": 5}
+      },
+      "new_member_prompt": {
+        "description": "新成员验证提示语",
+        "type": "text",
+        "default": "{at_user} 欢迎加入本群！请在 {timeout} 分钟内 @我 并回答下面的问题以完成验证：\n{question}",
+        "hint": "支持变量：{at_user} @用户，{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号，{question} 题目，{timeout} 超时分钟数，{date} 日期，{time} 时间"
+      },
+      "verify_success_msg": {
+        "description": "验证成功消息",
+        "type": "text",
+        "default": "{at_user} 验证成功，欢迎你的加入！",
+        "hint": "支持变量：{at_user} @用户，{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号，{date} 日期，{time} 时间"
+      },
+      "wrong_answer_prompt": {
+        "description": "答错提示语",
+        "type": "text",
+        "default": "{at_user} 答案错误，请重新回答验证。这是你的新问题：\n{question}",
+        "hint": "支持变量：{at_user} @用户，{username} 用户名，{user_id} 用户ID，{question} 新题目，{group_name} 群名，{group_id} 群号"
+      },
+      "countdown_warning_prompt": {
+        "description": "超时警告语",
+        "type": "text",
+        "default": "{at_user} 验证即将超时，请尽快查看我（BOT）的验证消息进行人机验证！",
+        "hint": "支持变量：{at_user} @用户，{username} 用户名，{user_id} 用户ID，{countdown} 剩余秒数，{group_name} 群名，{group_id} 群号"
+      },
+      "failure_message": {
+        "description": "验证失败通知",
+        "type": "text",
+        "default": "{at_user} 验证超时，你将在 {countdown} 秒后被请出本群。",
+        "hint": "支持变量：{at_user} @用户，{username} 用户名，{user_id} 用户ID，{countdown} 踢出倒计时秒数，{group_name} 群名，{group_id} 群号"
+      },
+      "kick_message": {
+        "description": "踢出公告",
+        "type": "text",
+        "default": "{at_user} 因未在规定时间内完成验证，已被请出本群。",
+        "hint": "支持变量：{at_user} @用户，{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号"
+      },
+      "new_member_prompt_private": {
+        "description": "私信新成员验证提示语",
+        "type": "text",
+        "default": "欢迎加入 {group_name}！\n请在 {timeout} 分钟内直接回复答案完成验证：\n{question}",
+        "hint": "支持变量：{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号，{question} 题目，{timeout} 超时分钟数，{date} 日期，{time} 时间"
+      },
+      "wrong_answer_prompt_private": {
+        "description": "私信答错提示语",
+        "type": "text",
+        "default": "答案错误，请重新回答验证。这是你的新问题：\n{question}",
+        "hint": "支持变量：{username} 用户名，{user_id} 用户ID，{question} 新题目，{group_name} 群名，{group_id} 群号"
+      },
+      "verify_success_msg_private": {
+        "description": "私信验证成功消息",
+        "type": "text",
+        "default": "验证成功！欢迎加入 {group_name}！",
+        "hint": "支持变量：{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号，{date} 日期，{time} 时间"
+      },
+      "verify_fail_msg_private": {
+        "description": "私信验证失败消息",
+        "type": "text",
+        "default": "验证失败，你已被请出本群。",
+        "hint": "支持变量：{username} 用户名，{user_id} 用户ID，{group_name} 群名，{group_id} 群号"
+      },
+      "enabled_groups": {
+        "description": "启用验证的群号列表",
+        "type": "list",
+        "default": [],
+        "hint": "留空表示所有群都启用验证，否则仅名单内的群生效"
+      },
+      "whitelist_groups": {
+        "description": "验证白名单群号列表",
+        "type": "list",
+        "default": [],
+        "hint": "白名单内的群将跳过入群验证"
+      }
+    }
+  },
+  "stat_config": {
+    "description": "数据统计配置",
+    "type": "object",
+    "items": {
+      "stat_enabled": {
+        "description": "启用数据统计",
+        "type": "bool",
+        "default": true
+      },
+      "daily_active_hours": {
+        "description": "日活统计时段",
+        "type": "int",
+        "default": 24,
+        "hint": "统计过去多少小时内的活跃用户作为日活",
+        "slider": {"min": 1, "max": 24, "step": 1}
+      },
+      "record_retention_days": {
+        "description": "数据保留天数",
+        "type": "int",
+        "default": 30,
+        "hint": "统计数据保留多少天，超过自动清理",
+        "slider": {"min": 7, "max": 365, "step": 1}
+      }
+    }
+  },
+  "sleep_config": {
+    "description": "睡眠作息配置",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用睡眠作息功能",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后记录群成员早晚安，统计作息数据"
+      },
+      "good_morning_patterns": {
+        "description": "早安触发词（正则，每行一条）",
+        "type": "list",
+        "default": ["^早[安好啊呀喔哦~～！!]?", "^早上好", "^早安"],
+        "hint": "正则表达式匹配早安消息，每行一条，默认忽略大小写"
+      },
+      "good_night_patterns": {
+        "description": "晚安触发词（正则，每行一条）",
+        "type": "list",
+        "default": ["晚安", "睡了", "睡觉了", "^睡[了啦~～！!]?", "^晚安$"],
+        "hint": "正则表达式匹配晚安消息，每行一条，默认忽略大小写"
+      },
+      "ignore_case": {
+        "description": "正则忽略大小写",
+        "type": "bool",
+        "default": true,
+        "hint": "匹配时忽略大小写"
+      },
+      "normalize_width": {
+        "description": "全角半角归一化",
+        "type": "bool",
+        "default": true,
+        "hint": "匹配前将全角字符转为半角"
+      },
+      "reply_mode": {
+        "description": "回复模式",
+        "type": "string",
+        "default": "static",
+        "hint": "static=固定模板回复，llm=大模型回复（需配置LLM）"
+      },
+      "good_night_reply": {
+        "description": "晚安回复模板",
+        "type": "text",
+        "default": "晚安～{username}\n入睡时间：{sleep_time}\n明早记得说早安记录作息哦",
+        "hint": "支持变量：{username} 用户名，{sleep_time} 入睡时间 HH:MM"
+      },
+      "good_morning_reply": {
+        "description": "早安回复模板",
+        "type": "text",
+        "default": "早安～{username}\n入睡：{sleep_time}  起床：{wake_time}\n睡眠时长：{duration} 小时\n连续打卡：{streak} 天",
+        "hint": "支持变量：{username} 用户名，{sleep_time} 入睡时间，{wake_time} 起床时间，{duration} 睡眠时长，{streak} 连续打卡天数"
+      },
+      "duplicate_night_policy": {
+        "description": "重复晚安处理策略",
+        "type": "string",
+        "default": "ignore",
+        "hint": "ignore=忽略（不回复），update_open=更新入睡时间，create_new=创建新会话"
+      },
+      "orphan_morning_policy": {
+        "description": "孤立早安处理策略",
+        "type": "string",
+        "default": "warn_only",
+        "hint": "warn_only=只提示无记录，create_closed_session=按默认时长补全会话"
+      },
+      "auto_fill_default_hours": {
+        "description": "自动补全睡眠时长（小时）",
+        "type": "int",
+        "default": 8,
+        "hint": "孤立早安策略为补全会话时使用的默认时长",
+        "slider": {"min": 1, "max": 24, "step": 1}
+      },
+      "day_boundary_hour": {
+        "description": "统计日界线小时",
+        "type": "int",
+        "default": 5,
+        "hint": "每天几点算新的一天（0-12），比如5表示凌晨5点前算前一天",
+        "slider": {"min": 0, "max": 12, "step": 1}
+      },
+      "max_open_session_hours": {
+        "description": "最大开放时长（小时）",
+        "type": "int",
+        "default": 24,
+        "hint": "睡眠会话超过此时间未闭合则自动标记为废弃",
+        "slider": {"min": 6, "max": 72, "step": 1}
+      }
+    }
+  },
+  "webui_config": {
+    "description": "独立WebUI配置",
+    "type": "object",
+    "items": {
+      "webui_enabled": {
+        "description": "启用独立WebUI",
+        "type": "bool",
+        "default": false,
+        "hint": "开启后插件会在指定端口启动独立的Web服务器，无需通过AstrBot面板访问"
+      },
+      "webui_host": {
+        "description": "WebUI监听地址",
+        "type": "string",
+        "default": "0.0.0.0",
+        "hint": "0.0.0.0 表示监听所有地址，127.0.0.1 表示仅本机访问"
+      },
+      "webui_port": {
+        "description": "WebUI端口",
+        "type": "int",
+        "default": 5678,
+        "hint": "独立WebUI的访问端口，确保端口未被占用",
+        "slider": {"min": 1024, "max": 65535, "step": 1}
+      },
+      "webui_token": {
+        "description": "WebUI登录令牌",
+        "type": "string",
+        "default": "",
+        "hint": "访问独立WebUI需要输入的令牌，留空则无需登录（不推荐）"
+      }
+    }
+  },
+  "sensitive_config": {
+    "description": "敏感词检测配置",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用敏感词检测",
+        "type": "bool",
+        "default": false,
+        "hint": "开启后自动检测群消息中的敏感词并执行相应处理"
+      },
+      "word_list": {
+        "description": "全局敏感词列表",
+        "type": "list",
+        "default": [],
+        "hint": "全局生效的敏感词，所有群共用"
+      },
+      "enable_recall": {
+        "description": "启用撤回",
+        "type": "bool",
+        "default": true,
+        "hint": "检测到敏感词后自动撤回消息"
+      },
+      "enable_warn": {
+        "description": "启用警告",
+        "type": "bool",
+        "default": true,
+        "hint": "检测到敏感词后向用户发送警告私信"
+      },
+      "enable_notify": {
+        "description": "启用管理员通知",
+        "type": "bool",
+        "default": false,
+        "hint": "检测到敏感词后通知所有管理员"
+      },
+      "enable_mute": {
+        "description": "启用禁言",
+        "type": "bool",
+        "default": false,
+        "hint": "检测到敏感词后根据违规次数阶梯禁言"
+      },
+      "warn_template": {
+        "description": "警告消息模板",
+        "type": "string",
+        "default": "您发送的消息包含敏感词，请遵守群规。",
+        "hint": "支持变量：{word} 或 {words} 敏感词列表"
+      },
+      "notify_template": {
+        "description": "管理员通知模板",
+        "type": "string",
+        "default": "群 {group_id} 检测到敏感词，用户 {user_id}，敏感词：{word}",
+        "hint": "支持变量：{group_id} 群号，{user_id} 用户ID，{word} 或 {words} 敏感词"
+      },
+      "mute_seconds_1st": {
+        "description": "首次违规禁言时长（秒）",
+        "type": "int",
+        "default": 60,
+        "hint": "第一次违规时的禁言时长",
+        "slider": {"min": 0, "max": 3600, "step": 10}
+      },
+      "mute_seconds_2nd": {
+        "description": "二次违规禁言时长（秒）",
+        "type": "int",
+        "default": 300,
+        "hint": "第二次违规时的禁言时长",
+        "slider": {"min": 0, "max": 86400, "step": 30}
+      },
+      "mute_seconds_3rd": {
+        "description": "三次及以上违规禁言时长（秒）",
+        "type": "int",
+        "default": 3600,
+        "hint": "第三次及以上违规时的禁言时长",
+        "slider": {"min": 0, "max": 2592000, "step": 60}
+      },
+      "violation_reset_hour": {
+        "description": "违规记录重置时间（小时）",
+        "type": "int",
+        "default": 24,
+        "hint": "超过此时间后违规次数自动重置，0表示不重置",
+        "slider": {"min": 0, "max": 720, "step": 1}
+      },
+      "whitelist_enabled": {
+        "description": "启用白名单",
+        "type": "bool",
+        "default": false,
+        "hint": "白名单内的用户/群不受敏感词检测限制"
+      },
+      "blacklist_enabled": {
+        "description": "启用黑名单",
+        "type": "bool",
+        "default": false,
+        "hint": "黑名单内的用户/群直接按违规处理"
+      }
+    }
+  },
+  "email_config": {
+    "description": "邮箱通知配置",
+    "type": "object",
+    "items": {
+      "smtp_host": {
+        "description": "SMTP服务器地址",
+        "type": "string",
+        "default": "",
+        "hint": "SMTP服务器地址，如 smtp.qq.com"
+      },
+      "smtp_port": {
+        "description": "SMTP服务器端口",
+        "type": "int",
+        "default": 465,
+        "hint": "SMTP服务器端口，SSL通常为465，非SSL通常为25或587"
+      },
+      "smtp_user": {
+        "description": "SMTP用户名/邮箱",
+        "type": "string",
+        "default": "",
+        "hint": "SMTP登录用户名，通常是完整的邮箱地址"
+      },
+      "smtp_password": {
+        "description": "SMTP密码/授权码",
+        "type": "string",
+        "default": "",
+        "hint": "SMTP登录密码或授权码（部分邮箱需要使用授权码）"
+      },
+      "smtp_ssl": {
+        "description": "使用SSL加密",
+        "type": "bool",
+        "default": true,
+        "hint": "是否使用SSL加密连接SMTP服务器"
+      },
+      "admin_emails": {
+        "description": "管理员邮箱列表",
+        "type": "list",
+        "default": [],
+        "hint": "接收举报通知的邮箱地址，多个用英文逗号分隔"
+      },
+      "sender_name": {
+        "description": "发件人名称",
+        "type": "string",
+        "default": "群管理插件",
+        "hint": "发送邮件时显示的发件人名称"
+      }
+    }
+  },
+  "private_config": {
+    "description": "私信配置（支持全局默认 + 分群独立配置）",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用私信功能",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后用户发送私信给机器人时会响应，关闭后私信不响应"
+      },
+      "auto_reply": {
+        "description": "自动回复内容",
+        "type": "text",
+        "default": "",
+        "hint": "用户发送非命令消息时的自动回复内容，留空则不自动回复"
+      },
+      "trigger_words": {
+        "description": "私信触发词列表",
+        "type": "list",
+        "default": [],
+        "hint": "私信中额外的触发词，用户发送这些词会触发菜单"
+      },
+      "notify_method": {
+        "description": "通知方式",
+        "type": "string",
+        "default": "private",
+        "hint": "违规处理通知方式：private=私信通知 / group=群内通知 / both=两者都通知"
+      }
+    }
+  },
+  "log_config": {
+    "description": "系统日志配置",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用日志记录",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后插件操作将记录日志，可在 WebUI 中查看"
+      },
+      "retention_days": {
+        "description": "日志保留天数",
+        "type": "int",
+        "default": 30,
+        "hint": "日志保留天数，超过自动清理。0 表示永久保留",
+        "slider": {"min": 0, "max": 365, "step": 1}
+      },
+      "log_types": {
+        "description": "记录的日志类型",
+        "type": "list",
+        "default": ["system", "checkin", "sleep", "sensitive", "report", "welcome", "private", "stat"],
+        "hint": "选择需要记录的日志类型，支持多选"
+      },
+      "log_levels": {
+        "description": "记录的日志级别",
+        "type": "list",
+        "default": ["INFO", "WARNING", "ERROR"],
+        "hint": "选择需要记录的日志级别，支持多选。DEBUG=调试，INFO=信息，WARNING=警告，ERROR=错误"
+      }
+    }
+  }
+}
