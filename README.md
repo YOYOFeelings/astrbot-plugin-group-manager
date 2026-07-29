@@ -110,7 +110,7 @@
 
 ## 功能截图
 
-> 截图将在后续补充。
+> 截图请参考仓库的 [Releases](https://github.com/YOYOFeelings/astrbot-plugin-group-manager/releases) 与 WebUI 页面预览。
 
 ---
 
@@ -564,7 +564,7 @@ SOFTWARE.
 
 ## 贡献
 
-本项目后续将上传至开源平台（GitHub / Gitee），欢迎提交 Issue、Pull Request 贡献代码，也欢迎提出功能建议和 Bug 反馈。
+本项目已开源至 [GitHub](https://github.com/YOYOFeelings/astrbot-plugin-group-manager)，欢迎提交 Issue、Pull Request 贡献代码，也欢迎提出功能建议和 Bug 反馈。
 
 ### 贡献流程
 
