@@ -20,34 +20,12 @@ class SensitiveModule(BaseModule):
         self._save_interval = 30
 
     def _get_sensitive_file(self):
-        """获取敏感词数据文件路径"""
+        """获取敏感词数据文件路径（v1.2.0 兼容旧代码）"""
         return os.path.join(DATA_DIR, "sensitive.json")
 
     def _load_sensitive_data(self):
-        """加载敏感词数据"""
-        sensitive_file = self._get_sensitive_file()
-        if os.path.exists(sensitive_file):
-            try:
-                with open(sensitive_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    if "group_words" not in data:
-                        data["group_words"] = {}
-                    if "violations" not in data:
-                        data["violations"] = {}
-                    if "group_overrides" not in data:
-                        data["group_overrides"] = {}
-                    if "whitelist_groups" not in data:
-                        data["whitelist_groups"] = []
-                    if "whitelist_users" not in data:
-                        data["whitelist_users"] = []
-                    if "blacklist_groups" not in data:
-                        data["blacklist_groups"] = []
-                    if "blacklist_users" not in data:
-                        data["blacklist_users"] = []
-                    return data
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载敏感词数据失败: {e}")
-        return {
+        """v1.2.0: 从 SQLite 加载敏感词数据，保持与旧版相同的内存结构"""
+        data = {
             "group_words": {},
             "violations": {},
             "group_overrides": {},
@@ -56,18 +34,36 @@ class SensitiveModule(BaseModule):
             "blacklist_groups": [],
             "blacklist_users": [],
         }
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return data
+            blob = db.ns_get("plugin_blob", "sensitive_data", None)
+            if blob and isinstance(blob, dict):
+                data = blob
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载敏感词数据失败: {e}")
+        # 兜底字段
+        for k, v in [
+            ("group_words", {}), ("violations", {}), ("group_overrides", {}),
+            ("whitelist_groups", []), ("whitelist_users", []),
+            ("blacklist_groups", []), ("blacklist_users", []),
+        ]:
+            data.setdefault(k, v)
+        return data
 
     def _save_sensitive_data(self, force: bool = False):
-        """保存敏感词数据（带节流）"""
+        """v1.2.0: 将敏感词数据持久化到 SQLite（整体 JSON blob）"""
         now = time.time()
         if not force:
             if now - self._last_save_time < self._save_interval:
                 self._save_dirty = True
                 return
-        sensitive_file = self._get_sensitive_file()
         try:
-            with open(sensitive_file, "w", encoding="utf-8") as f:
-                json.dump(self.sensitive_data, f, ensure_ascii=False, indent=2)
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            db.ns_set("plugin_blob", "sensitive_data", self.sensitive_data)
             self._save_dirty = False
             self._last_save_time = now
         except Exception as e:

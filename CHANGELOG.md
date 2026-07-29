@@ -7,6 +7,26 @@
 
 ---
 
+## [1.2.0] - 2026-07-29
+
+### 重大变更：全面迁移到 SQLite 存储
+
+- **统一数据访问层**：新增 `db_manager.py`，提供 SQLite 统一数据访问（单例 + WAL + 连接池）
+- **自动迁移脚本**：新增 `migrate.py`，首次启动自动将旧 JSON 数据迁移到 SQLite，并备份到 `data/<plugin>/json_backup/`
+- **所有模块适配 SQLite**：
+  - `checkin.py` / `sleep.py` / `stat.py` / `report.py` / `sensitive.py` / `log_manager.py` / `config_manager.py` / `data_manage.py`
+  - 内存数据结构保持向后兼容，业务逻辑零侵入改动
+- **新增数据表**：`admins` / `admin_sessions` / `checkin_users` / `sleep_sessions` / `sleep_user_stats` / `stat_active_users` / `stat_daily_active` / `stat_join_records` / `reports` / `sensitive_*` / `private_config_groups` / `system_logs` / `plugin_kv` / `kv_store`
+- **性能优化**：启用 WAL 模式、`synchronous=NORMAL`、`cache_size=-20000`，支持高并发读写
+- **数据管理**：卸载钩子同时清理 SQLite 表与历史 JSON 文件
+
+### 改进
+
+- 统一 `_conf_schema.json` 类型（移除不支持的 `array`，改用 `list`）
+- 日志管理修复（`_cleanup_expired` → `cleanup_expired`）
+- WebUI 图片生成加速（采用 JPEG + device_scale_factor=2）
+- 系统日志改用 SQLite 关系表，支持高效筛选/导出/统计
+
 ## [1.1.0] - 2025-07-29
 
 ### 新增功能

@@ -1,9 +1,9 @@
 name: astrbot_plugin_group_manager
 display_name: 群管理专属插件
-version: 1.1.0
+version: 1.2.0
 author: Your Name
-desc: 群管理专属插件，提供群菜单、数据统计、成员管理等功能
-short_desc: 群管理专属插件，菜单触发、数据统计一站式服务
+desc: 群管理专属插件 (v1.2.0) - 全面采用 SQLite 存储，提供群菜单、数据统计、成员管理、打卡、睡眠作息、敏感词过滤、举报处理、入群验证等功能
+short_desc: 群管理专属插件 v1.2.0 - SQLite 加速版，菜单触发、数据统计一站式服务
 support_platforms:
   - aiocqhttp
   - qq_official

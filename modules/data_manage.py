@@ -12,8 +12,10 @@ class DataManageModule(BaseModule):
         super().__init__(plugin, context, config)
 
     def on_uninstall(self) -> dict:
+        """v1.2.0: 卸载时清理 SQLite + 残留 JSON 文件"""
         report = {
             "files_cleaned": [],
+            "db_tables_cleared": [],
             "space_freed_bytes": 0,
             "config_cleaned": True,
         }
@@ -28,6 +30,8 @@ class DataManageModule(BaseModule):
             ("admins.json", "管理员数据"),
             ("admin_sessions.json", "管理员会话数据"),
             ("private_config.json", "私信配置数据"),
+            ("logs.json", "系统日志"),
+            ("group_manager.db", "SQLite 数据库"),
         ]
 
         for filename, description in data_files:
@@ -45,6 +49,16 @@ class DataManageModule(BaseModule):
                     logger.info(f"[{PLUGIN_NAME}] 卸载时已清理数据文件: {filename} ({size} bytes)")
                 except Exception as e:
                     logger.warning(f"[{PLUGIN_NAME}] 清理文件 {filename} 失败: {e}")
+
+        # v1.2.0: 也清理 SQLite 数据库中的所有表
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is not None:
+                db.clear_all(exclude_logs=True)
+                report["db_tables_cleared"] = list(db.stats_overview().keys())
+                logger.info(f"[{PLUGIN_NAME}] 卸载时已清理 SQLite 数据库所有表")
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 清理 SQLite 数据库失败: {e}")
 
         try:
             if "private_config" in self.config:
@@ -70,125 +84,68 @@ class DataManageModule(BaseModule):
         return report
 
     def clear_checkin(self) -> dict:
+        """v1.2.0: 清除打卡数据（清空 checkin_users 表 + 重置内存）"""
         report = {"action": "clear_checkin", "files_cleaned": [], "records_affected": 0}
-        checkin_file = Path(DATA_DIR) / "checkins.json"
-        if checkin_file.exists():
-            try:
-                size = checkin_file.stat().st_size
-                import json
-                try:
-                    with open(checkin_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    group_count = len(data.get("groups", {}))
-                    user_count = sum(
-                        len(g.get("users", {}))
-                        for g in data.get("groups", {}).values()
-                    )
-                    report["records_affected"] = user_count
-                    report["groups_affected"] = group_count
-                except Exception:
-                    pass
-                checkin_file.unlink()
-                report["files_cleaned"].append({
-                    "file": "checkins.json",
-                    "size_bytes": size,
-                })
-                self.plugin.checkin_module.checkin_data = {"groups": {}}
-                logger.info(f"[{PLUGIN_NAME}] 已清除打卡数据，影响 {report['records_affected']} 条记录")
-            except Exception as e:
-                logger.error(f"[{PLUGIN_NAME}] 清除打卡数据失败: {e}")
-                report["error"] = str(e)
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is not None:
+                before = db.table_count("checkin_users")
+                db.checkin_delete()
+                report["records_affected"] = before
+            self.plugin.checkin_module.checkin_data = {"groups": {}}
+            self.plugin.checkin_module._save_checkin_data(force=True)
+            logger.info(f"[{PLUGIN_NAME}] 已清除打卡数据，影响 {report['records_affected']} 条记录")
+        except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 清除打卡数据失败: {e}")
+            report["error"] = str(e)
         return report
 
     def clear_sleep(self) -> dict:
+        """v1.2.0: 清除睡眠数据"""
         report = {"action": "clear_sleep", "files_cleaned": [], "records_affected": 0}
-        sleep_file = Path(DATA_DIR) / "sleep.json"
-        if sleep_file.exists():
-            try:
-                size = sleep_file.stat().st_size
-                import json
-                try:
-                    with open(sleep_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    group_count = len(data.get("groups", {}))
-                    session_count = sum(
-                        len(g.get("sessions", []))
-                        for g in data.get("groups", {}).values()
-                    )
-                    report["records_affected"] = session_count
-                    report["groups_affected"] = group_count
-                except Exception:
-                    pass
-                sleep_file.unlink()
-                report["files_cleaned"].append({
-                    "file": "sleep.json",
-                    "size_bytes": size,
-                })
-                self.plugin.sleep_module.sleep_data = {"groups": {}, "next_id": 1}
-                logger.info(f"[{PLUGIN_NAME}] 已清除睡眠作息数据，影响 {report['records_affected']} 条记录")
-            except Exception as e:
-                logger.error(f"[{PLUGIN_NAME}] 清除睡眠作息数据失败: {e}")
-                report["error"] = str(e)
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is not None:
+                report["records_affected"] = db.table_count("sleep_sessions")
+                db.sleep_delete_all()
+            self.plugin.sleep_module.sleep_data = {"groups": {}, "next_id": 1}
+            self.plugin.sleep_module._save_sleep_data(force=True)
+            logger.info(f"[{PLUGIN_NAME}] 已清除睡眠作息数据，影响 {report['records_affected']} 条记录")
+        except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 清除睡眠作息数据失败: {e}")
+            report["error"] = str(e)
         return report
 
     def clear_stat(self) -> dict:
+        """v1.2.0: 清除统计数据"""
         report = {"action": "clear_stat", "files_cleaned": [], "records_affected": 0}
-        stat_file = Path(DATA_DIR) / "stats.json"
-        if stat_file.exists():
-            try:
-                size = stat_file.stat().st_size
-                import json
-                try:
-                    with open(stat_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    group_count = len(data.get("groups", {}))
-                    user_count = sum(
-                        len(g.get("active_users", {}))
-                        for g in data.get("groups", {}).values()
-                    )
-                    report["records_affected"] = user_count
-                    report["groups_affected"] = group_count
-                except Exception:
-                    pass
-                stat_file.unlink()
-                report["files_cleaned"].append({
-                    "file": "stats.json",
-                    "size_bytes": size,
-                })
-                self.plugin.stat_module.stat_data = {"groups": {}, "join_records": {}}
-                logger.info(f"[{PLUGIN_NAME}] 已清除统计数据，影响 {report['records_affected']} 条记录")
-            except Exception as e:
-                logger.error(f"[{PLUGIN_NAME}] 清除统计数据失败: {e}")
-                report["error"] = str(e)
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is not None:
+                report["records_affected"] = db.table_count("stat_active_users")
+                db.stat_delete_all()
+            self.plugin.stat_module.stat_data = {"groups": {}, "join_records": {}}
+            self.plugin.stat_module._save_stat_data(force=True)
+            logger.info(f"[{PLUGIN_NAME}] 已清除统计数据，影响 {report['records_affected']} 条记录")
+        except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 清除统计数据失败: {e}")
+            report["error"] = str(e)
         return report
 
     def clear_reports(self) -> dict:
+        """v1.2.0: 清除举报数据"""
         report = {"action": "clear_reports", "files_cleaned": [], "records_affected": 0}
-        report_file = Path(DATA_DIR) / "reports.json"
-        if report_file.exists():
-            try:
-                size = report_file.stat().st_size
-                import json
-                try:
-                    with open(report_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    record_count = sum(
-                        len(g.get("records", []))
-                        for g in data.get("groups", {}).values()
-                    )
-                    report["records_affected"] = record_count
-                except Exception:
-                    pass
-                report_file.unlink()
-                report["files_cleaned"].append({
-                    "file": "reports.json",
-                    "size_bytes": size,
-                })
-                self.plugin.report_module.report_data = {"next_id": 1, "groups": {}}
-                logger.info(f"[{PLUGIN_NAME}] 已清除举报数据，影响 {report['records_affected']} 条记录")
-            except Exception as e:
-                logger.error(f"[{PLUGIN_NAME}] 清除举报数据失败: {e}")
-                report["error"] = str(e)
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is not None:
+                report["records_affected"] = db.table_count("reports")
+                db.report_delete_all()
+            self.plugin.report_module.report_data = {"next_id": 1, "groups": {}}
+            self.plugin.report_module._save_report_data(force=True)
+            logger.info(f"[{PLUGIN_NAME}] 已清除举报数据，影响 {report['records_affected']} 条记录")
+        except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 清除举报数据失败: {e}")
+            report["error"] = str(e)
         return report
 
     def clear_all_data(self) -> dict:
@@ -250,43 +207,58 @@ class DataManageModule(BaseModule):
 
                 if action == "reset_stat":
                     group_id = payload.get("group_id", "")
+                    db = getattr(self.plugin, "db", None)
                     if group_id:
                         if group_id in self.plugin.stat_module.stat_data.get("groups", {}):
                             del self.plugin.stat_module.stat_data["groups"][group_id]
                         if group_id in self.plugin.stat_module.stat_data.get("join_records", {}):
                             del self.plugin.stat_module.stat_data["join_records"][group_id]
+                        if db is not None:
+                            db.stat_delete_group(group_id)
                     else:
                         self.plugin.stat_module.stat_data = {
                             "groups": {},
                             "join_records": {},
                         }
+                        if db is not None:
+                            db.stat_delete_all()
                     self.plugin.stat_module._save_stat_data(force=True)
                     logger.info(f"[{PLUGIN_NAME}] 统计数据已重置（群: {group_id or '全部'}）")
                     return jsonify({"status": "ok", "message": "统计数据已重置"})
 
                 elif action == "reset_checkin":
                     group_id = payload.get("group_id", "")
+                    db = getattr(self.plugin, "db", None)
                     if group_id:
                         if group_id in self.plugin.checkin_module.checkin_data.get("groups", {}):
                             del self.plugin.checkin_module.checkin_data["groups"][group_id]
+                        if db is not None:
+                            db.checkin_delete(group_id=group_id)
                     else:
                         self.plugin.checkin_module.checkin_data = {
                             "groups": {},
                         }
+                        if db is not None:
+                            db.checkin_delete()
                     self.plugin.checkin_module._save_checkin_data(force=True)
                     logger.info(f"[{PLUGIN_NAME}] 打卡数据已重置（群: {group_id or '全部'}）")
                     return jsonify({"status": "ok", "message": "打卡数据已重置"})
 
                 elif action == "reset_report":
                     group_id = payload.get("group_id", "")
+                    db = getattr(self.plugin, "db", None)
                     if group_id:
                         if group_id in self.plugin.report_module.report_data.get("groups", {}):
                             del self.plugin.report_module.report_data["groups"][group_id]
+                        if db is not None:
+                            db.report_delete_all(group_id=group_id)
                     else:
                         self.plugin.report_module.report_data = {
                             "next_id": 1,
                             "groups": {},
                         }
+                        if db is not None:
+                            db.report_delete_all()
                     self.plugin.report_module._save_report_data(force=True)
                     logger.info(f"[{PLUGIN_NAME}] 举报数据已重置（群: {group_id or '全部'}）")
                     return jsonify({"status": "ok", "message": "举报数据已重置"})
@@ -299,6 +271,9 @@ class DataManageModule(BaseModule):
                     return jsonify({"status": "ok", "message": "管理员会话数据已重置"})
 
                 elif action == "reset_all":
+                    db = getattr(self.plugin, "db", None)
+                    if db is not None:
+                        db.clear_all(exclude_logs=True)
                     self.plugin.stat_module.stat_data = {"groups": {}, "join_records": {}}
                     self.plugin.checkin_module.checkin_data = {"groups": {}}
                     self.plugin.report_module.report_data = {"next_id": 1, "groups": {}}

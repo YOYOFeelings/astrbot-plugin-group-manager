@@ -21,27 +21,36 @@ class ReportModule(BaseModule):
         self.report_data = self._load_report_data()
 
     def _get_report_file(self):
+        """兼容旧代码（v1.2.0 实际使用 SQLite）"""
         return os.path.join(DATA_DIR, "reports.json")
 
     def _load_report_data(self):
-        report_file = self._get_report_file()
-        if os.path.exists(report_file):
-            try:
-                with open(report_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载举报数据失败: {e}")
-        return {"groups": {}, "next_id": 1}
+        """v1.2.0: 从 SQLite 加载举报数据，结构保持与旧版一致"""
+        data = {"groups": {}, "next_id": 1}
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return data
+            blob = db.ns_get("plugin_blob", "report_data", None)
+            if blob and isinstance(blob, dict):
+                data = blob
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载举报数据失败: {e}")
+        data.setdefault("groups", {})
+        data.setdefault("next_id", 1)
+        return data
 
     def _save_report_data(self, force: bool = False):
+        """v1.2.0: 将举报数据持久化到 SQLite（整体 JSON blob）"""
         if not force:
             self._report_dirty = True
             if time.time() - self._report_last_save < self._report_save_interval:
                 return
-        report_file = self._get_report_file()
         try:
-            with open(report_file, "w", encoding="utf-8") as f:
-                json.dump(self.report_data, f, ensure_ascii=False, indent=2)
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            db.ns_set("plugin_blob", "report_data", self.report_data)
             self._report_dirty = False
             self._report_last_save = time.time()
         except Exception as e:

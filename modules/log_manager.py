@@ -1,6 +1,7 @@
 import json
 import os
 import time
+from datetime import datetime
 
 from astrbot.api import logger
 
@@ -19,58 +20,41 @@ VALID_TYPES = ["system", "checkin", "sleep", "sensitive", "report", "welcome", "
 
 
 class LogManager(BaseModule):
+    """v1.2.0: 系统日志模块 - 使用 SQLite 存储（system_logs 表）"""
+
     LEVELS = VALID_LEVELS
     TYPES = VALID_TYPES
 
     def __init__(self, plugin, context, config):
         super().__init__(plugin, context, config)
-        self._log_file = os.path.join(DATA_DIR, "logs.json")
-        self._log_data = self._load_logs()
+        self._log_file = os.path.join(DATA_DIR, "logs.json")  # 兼容旧版，v1.2.0 实际不使用
         self._dirty = False
         self._last_save = time.time()
         self._save_interval = 10
         self.cleanup_expired()
 
-    def _load_logs(self) -> dict:
-        if os.path.exists(self._log_file):
-            try:
-                with open(self._log_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                if "logs" not in data:
-                    data["logs"] = []
-                if "next_id" not in data:
-                    data["next_id"] = 1
-                if not isinstance(data["logs"], list):
-                    data["logs"] = []
-                if not isinstance(data["next_id"], int):
-                    data["next_id"] = 1
-                return data
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载日志数据失败: {e}")
-        return {"logs": [], "next_id": 1}
-
     def _save_log(self, log_entry: dict):
-        self._log_data["logs"].append(log_entry)
-        self._log_data["next_id"] = max(self._log_data["next_id"], log_entry["id"] + 1)
-        self._dirty = True
-        self._maybe_flush()
+        """v1.2.0: 直接写入 SQLite"""
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            db.log_insert(
+                level=log_entry.get("level", "INFO"),
+                log_type=log_entry.get("log_type", "system"),
+                message=log_entry.get("message", ""),
+                source=log_entry.get("source", ""),
+            )
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 写入日志失败: {e}")
 
     def _maybe_flush(self):
-        if self._dirty and time.time() - self._last_save >= self._save_interval:
-            self._save_logs()
+        # SQLite 实时写入，无需刷盘
+        pass
 
     def _save_logs(self, force: bool = False):
-        if not force:
-            if not self._dirty:
-                return
-        try:
-            os.makedirs(os.path.dirname(self._log_file), exist_ok=True)
-            with open(self._log_file, "w", encoding="utf-8") as f:
-                json.dump(self._log_data, f, ensure_ascii=False, indent=2)
-            self._dirty = False
-            self._last_save = time.time()
-        except Exception as e:
-            logger.warning(f"[{PLUGIN_NAME}] 保存日志数据失败: {e}")
+        # SQLite 实时写入，无需刷盘
+        pass
 
     def _get_log_config(self) -> dict:
         log_config = self.config.get("log_config", {}) or {}
@@ -107,7 +91,7 @@ class LogManager(BaseModule):
         if not self._is_type_recorded(log_type):
             return
         log_entry = {
-            "id": self._log_data["next_id"],
+            "id": int(time.time() * 1000),  # 仅用于兼容旧 API
             "timestamp": int(time.time()),
             "level": level,
             "log_type": log_type,
@@ -118,48 +102,46 @@ class LogManager(BaseModule):
 
     def get_logs(self, level: str = None, log_type: str = None,
                  start_time: int = None, end_time: int = None,
-                 keyword: str = None) -> list:
-        logs = self._log_data.get("logs", [])
-        result = []
-        for log_entry in logs:
-            if level and log_entry.get("level", "").upper() != level.upper():
-                continue
-            if log_type and log_entry.get("log_type", "").lower() != log_type.lower():
-                continue
-            ts = log_entry.get("timestamp", 0)
-            if start_time is not None and ts < start_time:
-                continue
-            if end_time is not None and ts > end_time:
-                continue
-            if keyword:
-                kw = keyword.lower()
-                msg = str(log_entry.get("message", "")).lower()
-                src = str(log_entry.get("source", "")).lower()
-                if kw not in msg and kw not in src:
-                    continue
-            result.append(log_entry)
-        result.sort(key=lambda x: x.get("timestamp", 0), reverse=True)
-        return result
+                 keyword: str = None, limit: int = 1000) -> list:
+        """v1.2.0: 从 SQLite 读取日志"""
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return []
+            return db.log_query(
+                level=level,
+                log_type=log_type,
+                start_time=start_time,
+                end_time=end_time,
+                keyword=keyword,
+                limit=limit,
+            )
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 读取日志失败: {e}")
+            return []
 
     def clear_logs(self, before_days: int = None):
-        logs = self._log_data.get("logs", [])
-        if before_days is not None and before_days > 0:
-            cutoff = int(time.time()) - before_days * 86400
-            new_logs = [l for l in logs if l.get("timestamp", 0) >= cutoff]
-            removed = len(logs) - len(new_logs)
-            self._log_data["logs"] = new_logs
-            self._dirty = True
-            self._save_logs(force=True)
-            logger.info(f"[{PLUGIN_NAME}] 已清除 {removed} 条 {before_days} 天前的日志")
-            return removed
-        else:
-            count = len(logs)
-            self._log_data["logs"] = []
-            self._log_data["next_id"] = 1
-            self._dirty = True
-            self._save_logs(force=True)
-            logger.info(f"[{PLUGIN_NAME}] 已清空所有日志，共 {count} 条")
-            return count
+        """v1.2.0: 通过 SQLite 清理日志"""
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return 0
+            if before_days is not None and before_days > 0:
+                cutoff = int(time.time()) - before_days * 86400
+                before_count = db.table_count("system_logs")
+                db.log_clear(before_timestamp=cutoff)
+                after_count = db.table_count("system_logs")
+                removed = before_count - after_count
+                logger.info(f"[{PLUGIN_NAME}] 已清除 {removed} 条 {before_days} 天前的日志")
+                return removed
+            else:
+                count = db.table_count("system_logs")
+                db.log_clear()
+                logger.info(f"[{PLUGIN_NAME}] 已清空所有日志，共 {count} 条")
+                return count
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 清理日志失败: {e}")
+            return 0
 
     def export_logs(self, filters: dict = None) -> dict:
         filters = filters or {}
@@ -169,6 +151,7 @@ class LogManager(BaseModule):
             start_time=filters.get("start_time"),
             end_time=filters.get("end_time"),
             keyword=filters.get("keyword"),
+            limit=10000,
         )
         export_data = {
             "exported_at": int(time.time()),
@@ -179,18 +162,24 @@ class LogManager(BaseModule):
         return export_data
 
     def cleanup_expired(self):
-        config = self._get_log_config()
-        retention_days = config.get("retention_days", 30)
-        if retention_days <= 0:
-            return
-        logs = self._log_data.get("logs", [])
-        cutoff = int(time.time()) - retention_days * 86400
-        new_logs = [l for l in logs if l.get("timestamp", 0) >= cutoff]
-        removed = len(logs) - len(new_logs)
-        if removed > 0:
-            self._log_data["logs"] = new_logs
-            self._dirty = True
-            logger.info(f"[{PLUGIN_NAME}] 日志清理：移除 {removed} 条超过 {retention_days} 天的日志")
+        """v1.2.0: 清理过期日志"""
+        try:
+            config = self._get_log_config()
+            retention_days = config.get("retention_days", 30)
+            if retention_days <= 0:
+                return
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            cutoff = int(time.time()) - retention_days * 86400
+            before = db.table_count("system_logs")
+            db.log_clear(before_timestamp=cutoff)
+            after = db.table_count("system_logs")
+            removed = before - after
+            if removed > 0:
+                logger.info(f"[{PLUGIN_NAME}] 日志清理：移除 {removed} 条超过 {retention_days} 天的日志")
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 清理过期日志失败: {e}")
 
     def get_log_config(self) -> dict:
         return self._get_log_config()
@@ -234,20 +223,32 @@ class LogManager(BaseModule):
         return changes
 
     def get_log_stats(self) -> dict:
-        logs = self._log_data.get("logs", [])
-        level_counts = {}
-        type_counts = {}
-        for log_entry in logs:
-            lvl = log_entry.get("level", "INFO")
-            level_counts[lvl] = level_counts.get(lvl, 0) + 1
-            tp = log_entry.get("log_type", "system")
-            type_counts[tp] = type_counts.get(tp, 0) + 1
-        return {
-            "total": len(logs),
-            "level_counts": level_counts,
-            "type_counts": type_counts,
-            "config": self._get_log_config(),
-        }
+        """v1.2.0: 从 SQLite 统计日志"""
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return {
+                    "total": 0,
+                    "level_counts": {},
+                    "type_counts": {},
+                    "config": self._get_log_config(),
+                }
+            stats = db.log_stats()
+            return {
+                "total": stats.get("total", 0),
+                "level_counts": stats.get("by_level", {}),
+                "type_counts": stats.get("by_type", {}),
+                "config": self._get_log_config(),
+            }
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 统计日志失败: {e}")
+            return {
+                "total": 0,
+                "level_counts": {},
+                "type_counts": {},
+                "config": self._get_log_config(),
+            }
 
     def save_logs(self, force: bool = False):
-        self._save_logs(force=force)
+        """v1.2.0: 兼容接口 - SQLite 实时写入，无需显式保存"""
+        pass

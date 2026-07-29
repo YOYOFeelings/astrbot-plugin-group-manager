@@ -29,6 +29,8 @@ from astrbot.api import logger
 
 from .modules.base import PLUGIN_NAME, DATA_DIR
 from .modules.utils import _strip_at_mentions
+from .modules.db_manager import get_db
+from .modules.migrate import migrate_all
 from .modules.stat import StatModule
 from .modules.checkin import CheckinModule
 from .modules.report import ReportModule
@@ -50,11 +52,17 @@ class GroupManagerPlugin(Star):
 
         os.makedirs(DATA_DIR, exist_ok=True)
 
-        self._admin_sessions: dict = {}
+        # v1.2.0: 初始化 SQLite 数据库（自动建表、自动迁移 JSON 数据）
+        self.db = get_db()
+        try:
+            migrate_all()
+        except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 数据迁移失败: {e}")
+
+        self._admin_sessions: dict = self.db.session_all()  # v1.2.0: 改为 SQLite
         self._bot_group_sessions: dict = {}
 
         self.data_path = Path(DATA_DIR)
-        self._admin_sessions_file = self.data_path / "admin_sessions.json"
         self._admin_sessions_dirty: bool = False
         self._admin_sessions_last_save: float = time.time()
         self._admin_sessions_save_interval = 30
@@ -78,6 +86,7 @@ class GroupManagerPlugin(Star):
         self.sleep_module = SleepModule(self, context, config)
         self.log_manager_module = LogManager(self, context, config)
 
+        # v1.2.0: 兼容属性 - 从 SQLite 重建内存缓存
         self.stat_data = self.stat_module.stat_data
         self.admin_data = self.menu_module.admin_data
         self.checkin_data = self.checkin_module.checkin_data
@@ -85,8 +94,8 @@ class GroupManagerPlugin(Star):
         self.sleep_data = self.sleep_module.sleep_data
 
         self.standalone_webui = None
-        logger.info(f"[{PLUGIN_NAME}] 插件已加载")
-        self.log_manager_module.add_log("INFO", "插件已加载", PLUGIN_NAME, "system")
+        logger.info(f"[{PLUGIN_NAME}] 插件 v1.2.0 (SQLite) 已加载")
+        self.log_manager_module.add_log("INFO", "插件 v1.2.0 (SQLite) 已加载", PLUGIN_NAME, "system")
 
     async def initialize(self):
         self._admin_sessions = self._load_admin_sessions()
@@ -203,25 +212,23 @@ class GroupManagerPlugin(Star):
         return True
 
     def _load_admin_sessions(self):
-        import json
-        if os.path.exists(self._admin_sessions_file):
-            try:
-                with open(self._admin_sessions_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载管理员会话数据失败: {e}")
-        return {}
+        """v1.2.0: 从 SQLite 加载管理员会话"""
+        try:
+            return self.db.session_all()
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载管理员会话数据失败: {e}")
+            return {}
 
     def _save_admin_sessions(self, force: bool = False):
-        import json
+        """v1.2.0: 将管理员会话持久化到 SQLite"""
         now = time.time()
         if not force:
             if now - self._admin_sessions_last_save < self._admin_sessions_save_interval:
                 self._admin_sessions_dirty = True
                 return
         try:
-            with open(self._admin_sessions_file, "w", encoding="utf-8") as f:
-                json.dump(self._admin_sessions, f, ensure_ascii=False, indent=2)
+            for uid, sess in self._admin_sessions.items():
+                self.db.session_set(uid, sess)
             self._admin_sessions_dirty = False
             self._admin_sessions_last_save = now
         except Exception as e:

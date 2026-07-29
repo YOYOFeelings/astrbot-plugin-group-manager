@@ -22,17 +22,42 @@ class SleepModule(BaseModule):
         self.sleep_data = self._load_sleep_data()
 
     def _get_sleep_file(self):
+        """兼容旧代码（v1.2.0 实际使用 SQLite）"""
         return os.path.join(DATA_DIR, "sleep.json")
 
     def _load_sleep_data(self):
-        sleep_file = self._get_sleep_file()
-        if os.path.exists(sleep_file):
-            try:
-                with open(sleep_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载睡眠数据失败: {e}")
-        return {"groups": {}, "next_id": 1}
+        """v1.2.0: 从 SQLite 加载睡眠数据，结构保持与旧版一致"""
+        data = {"groups": {}, "next_id": 1}
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return data
+            blob = db.ns_get("plugin_blob", "sleep_data", None)
+            if blob:
+                if isinstance(blob, dict):
+                    data = blob
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载睡眠数据失败: {e}")
+        data.setdefault("groups", {})
+        data.setdefault("next_id", 1)
+        return data
+
+    def _save_sleep_data(self, force: bool = False):
+        """v1.2.0: 将睡眠数据持久化到 SQLite（以整体 JSON blob 形式）"""
+        now = time.time()
+        if not force:
+            if now - self._sleep_last_save < self._sleep_save_interval:
+                self._sleep_dirty = True
+                return
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            db.ns_set("plugin_blob", "sleep_data", self.sleep_data)
+            self._sleep_dirty = False
+            self._sleep_last_save = now
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 保存睡眠数据失败: {e}")
 
     def _get_group_sleep(self, group_id: str):
         if group_id not in self.sleep_data["groups"]:
@@ -58,20 +83,9 @@ class SleepModule(BaseModule):
             }
         return group_sleep["users"][user_id]
 
-    def _save_sleep_data(self, force: bool = False):
-        now = time.time()
-        if not force:
-            if now - self._sleep_last_save < self._sleep_save_interval:
-                self._sleep_dirty = True
-                return
-        sleep_file = self._get_sleep_file()
-        try:
-            with open(sleep_file, "w", encoding="utf-8") as f:
-                json.dump(self.sleep_data, f, ensure_ascii=False, indent=2)
-            self._sleep_dirty = False
-            self._sleep_last_save = now
-        except Exception as e:
-            logger.warning(f"[{PLUGIN_NAME}] 保存睡眠数据失败: {e}")
+    def _save_sleep_data_old(self):
+        """v1.2.0: 已废弃，保留为空方法以防外部调用"""
+        pass
 
     def _maybe_flush_sleep(self):
         if self._sleep_dirty and time.time() - self._sleep_last_save >= self._sleep_save_interval:

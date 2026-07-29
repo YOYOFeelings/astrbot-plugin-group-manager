@@ -20,14 +20,40 @@ VALID_NOTIFY_METHODS = ("private", "group", "both")
 
 
 class ConfigManager:
-    def __init__(self, config_file_name: str = "private_config.json"):
+    """v1.2.0: 私信配置管理，支持 SQLite 与 JSON 兜底"""
+
+    def __init__(self, config_file_name: str = "private_config.json", plugin=None):
+        self._plugin = plugin
         self._config_file = os.path.join(DATA_DIR, config_file_name)
         self._config_data = self._load_config()
         self._dirty = False
         self._last_save = time.time()
         self._save_interval = 30
 
+    def _get_db(self):
+        if self._plugin is not None:
+            return getattr(self._plugin, "db", None)
+        return None
+
     def _load_config(self) -> dict:
+        # 优先从 SQLite 加载
+        db = self._get_db()
+        if db is not None:
+            try:
+                blob = db.ns_get("plugin_blob", "private_config", None)
+                if blob and isinstance(blob, dict):
+                    if "global_defaults" not in blob:
+                        blob["global_defaults"] = {}
+                    if "group_overrides" not in blob:
+                        blob["group_overrides"] = {}
+                    if not isinstance(blob.get("global_defaults"), dict):
+                        blob["global_defaults"] = {}
+                    if not isinstance(blob.get("group_overrides"), dict):
+                        blob["group_overrides"] = {}
+                    return blob
+            except Exception as e:
+                logger.warning(f"[{PLUGIN_NAME}] 从 SQLite 加载私信配置失败: {e}")
+        # 兜底：JSON 文件
         if os.path.exists(self._config_file):
             try:
                 with open(self._config_file, "r", encoding="utf-8") as f:
@@ -51,14 +77,25 @@ class ConfigManager:
             if now - self._last_save < self._save_interval:
                 self._dirty = True
                 return
-        try:
-            os.makedirs(os.path.dirname(self._config_file), exist_ok=True)
-            with open(self._config_file, "w", encoding="utf-8") as f:
-                json.dump(self._config_data, f, ensure_ascii=False, indent=2)
-            self._dirty = False
-            self._last_save = now
-        except Exception as e:
-            logger.warning(f"[{PLUGIN_NAME}] 保存私信配置失败: {e}")
+        # 优先写 SQLite
+        db = self._get_db()
+        saved = False
+        if db is not None:
+            try:
+                db.ns_set("plugin_blob", "private_config", self._config_data)
+                saved = True
+            except Exception as e:
+                logger.warning(f"[{PLUGIN_NAME}] 保存私信配置到 SQLite 失败: {e}")
+        if not saved:
+            try:
+                os.makedirs(os.path.dirname(self._config_file), exist_ok=True)
+                with open(self._config_file, "w", encoding="utf-8") as f:
+                    json.dump(self._config_data, f, ensure_ascii=False, indent=2)
+            except Exception as e:
+                logger.warning(f"[{PLUGIN_NAME}] 保存私信配置失败: {e}")
+                return
+        self._dirty = False
+        self._last_save = now
 
     def _maybe_flush(self):
         if self._dirty and time.time() - self._last_save >= self._save_interval:

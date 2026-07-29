@@ -18,28 +18,37 @@ class StatModule(BaseModule):
         self.stat_data = self._load_stat_data()
 
     def _get_stat_file(self):
+        """兼容旧代码（v1.2.0 实际使用 SQLite）"""
         return os.path.join(DATA_DIR, "stats.json")
 
     def _load_stat_data(self):
-        stat_file = self._get_stat_file()
-        if os.path.exists(stat_file):
-            try:
-                with open(stat_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载统计数据失败: {e}")
-        return {"groups": {}, "join_records": {}}
+        """v1.2.0: 从 SQLite 加载统计数据，结构保持与旧版一致"""
+        data = {"groups": {}, "join_records": {}}
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return data
+            blob = db.ns_get("plugin_blob", "stat_data", None)
+            if blob and isinstance(blob, dict):
+                data = blob
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载统计数据失败: {e}")
+        data.setdefault("groups", {})
+        data.setdefault("join_records", {})
+        return data
 
     def _save_stat_data(self, force: bool = False):
+        """v1.2.0: 将统计数据持久化到 SQLite（整体 JSON blob）"""
         now = time.time()
         if not force:
             if now - self._stat_last_save < self._stat_save_interval:
                 self._stat_dirty = True
                 return
-        stat_file = self._get_stat_file()
         try:
-            with open(stat_file, "w", encoding="utf-8") as f:
-                json.dump(self.stat_data, f, ensure_ascii=False, indent=2)
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            db.ns_set("plugin_blob", "stat_data", self.stat_data)
             self._stat_dirty = False
             self._stat_last_save = now
         except Exception as e:

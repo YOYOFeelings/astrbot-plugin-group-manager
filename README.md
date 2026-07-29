@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" />
   </a>
   <a href="https://github.com/" target="_blank">
-    <img src="https://img.shields.io/badge/version-1.1.0-blue.svg" alt="Version" />
+    <img src="https://img.shields.io/badge/version-1.2.0-blue.svg" alt="Version" />
   </a>
   <a href="https://github.com/" target="_blank">
     <img src="https://img.shields.io/badge/AstrBot-≥4.0.0-orange.svg" alt="AstrBot Version" />

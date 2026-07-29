@@ -82,75 +82,99 @@ class BaseModule:
         return False
 
     def _get_group_admins(self, group_id: str):
-        return self.plugin.admin_data.get("groups", {}).get(group_id, {}).get("admins", [])
+        """获取群管理员列表（v1.2.0: 使用 SQLite）"""
+        try:
+            return self.plugin.db.admin_list(group_id)
+        except Exception:
+            return []
 
     def _add_group_admin(self, group_id: str, user_id: str, user_name: str = "") -> bool:
-        if group_id not in self.plugin.admin_data["groups"]:
-            self.plugin.admin_data["groups"][group_id] = {"admins": []}
-        admins = self.plugin.admin_data["groups"][group_id]["admins"]
-        if user_id in admins:
+        """添加群管理员（v1.2.0: 使用 SQLite）"""
+        try:
+            if self.plugin.db.admin_add(group_id, user_id, user_name):
+                # 同步更新内存缓存
+                admins = self.plugin.admin_data.setdefault("groups", {}).setdefault(
+                    group_id, {"admins": [], "admin_names": {}}
+                )
+                if user_id not in admins["admins"]:
+                    admins["admins"].append(user_id)
+                admins.setdefault("admin_names", {})[user_id] = user_name
+                return True
             return False
-        admins.append(user_id)
-        self.plugin.admin_data["groups"][group_id].setdefault("admin_names", {})[user_id] = user_name
-        self._save_admin_data()
-        return True
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 添加管理员失败: {e}")
+            return False
 
     def _remove_group_admin(self, group_id: str, user_id: str) -> bool:
-        if group_id not in self.plugin.admin_data["groups"]:
+        """移除群管理员（v1.2.0: 使用 SQLite）"""
+        try:
+            if self.plugin.db.admin_remove(group_id, user_id):
+                admins = self.plugin.admin_data.get("groups", {}).get(group_id, {})
+                if user_id in admins.get("admins", []):
+                    admins["admins"].remove(user_id)
+                admins.get("admin_names", {}).pop(user_id, None)
+                return True
             return False
-        admins = self.plugin.admin_data["groups"][group_id]["admins"]
-        if user_id not in admins:
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 移除管理员失败: {e}")
             return False
-        admins.remove(user_id)
-        self.plugin.admin_data["groups"][group_id].get("admin_names", {}).pop(user_id, None)
-        self._save_admin_data()
-        return True
 
     def _get_admin_file(self):
         return os.path.join(DATA_DIR, "admins.json")
 
     def _load_admin_data(self):
-        admin_file = self._get_admin_file()
-        if os.path.exists(admin_file):
-            try:
-                with open(admin_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载管理员数据失败: {e}")
-        return {"groups": {}}
+        """加载管理员数据（v1.2.0: 使用 SQLite）"""
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                # 兜底：返回空结构
+                return {"groups": {}}
+            groups = db.admin_all_groups()
+            # 转为旧版格式以兼容老代码
+            result: dict = {"groups": {}}
+            for gid, users in groups.items():
+                result["groups"][gid] = {
+                    "admins": list(users.keys()),
+                    "admin_names": dict(users),
+                }
+            return result
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载管理员数据失败: {e}")
+            return {"groups": {}}
 
     def _save_admin_data(self):
-        admin_file = self._get_admin_file()
-        try:
-            with open(admin_file, "w", encoding="utf-8") as f:
-                json.dump(self.plugin.admin_data, f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            logger.warning(f"[{PLUGIN_NAME}] 保存管理员数据失败: {e}")
+        """保存管理员数据（v1.2.0: SQLite 自动保存，此方法保留为兼容接口）"""
+        # SQLite 已自动持久化，无需显式保存
+        pass
 
     def _load_admin_sessions(self):
-        admin_sessions_file = self.data_path / "admin_sessions.json"
-        if admin_sessions_file.exists():
-            try:
-                with open(admin_sessions_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载管理员会话数据失败: {e}")
-        return {}
+        """加载管理员会话（v1.2.0: 使用 SQLite）"""
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return {}
+            return db.session_all()
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载管理员会话失败: {e}")
+            return {}
 
     def _save_admin_sessions(self, force: bool = False):
-        now = time.time()
-        if not force:
-            if now - self.plugin._admin_sessions_last_save < self.plugin._admin_sessions_save_interval:
-                self.plugin._admin_sessions_dirty = True
-                return
-        admin_sessions_file = self.data_path / "admin_sessions.json"
+        """保存管理员会话（v1.2.0: 使用 SQLite）"""
         try:
-            with open(admin_sessions_file, "w", encoding="utf-8") as f:
-                json.dump(self.plugin._admin_sessions, f, ensure_ascii=False, indent=2)
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            now = time.time()
+            if not force:
+                if now - self.plugin._admin_sessions_last_save < self.plugin._admin_sessions_save_interval:
+                    self.plugin._admin_sessions_dirty = True
+                    return
+            for uid, sess in self.plugin._admin_sessions.items():
+                db.session_set(uid, sess)
             self.plugin._admin_sessions_dirty = False
             self.plugin._admin_sessions_last_save = now
         except Exception as e:
-            logger.warning(f"[{PLUGIN_NAME}] 保存管理员会话数据失败: {e}")
+            logger.warning(f"[{PLUGIN_NAME}] 保存管理员会话失败: {e}")
 
     def _maybe_flush_admin_sessions(self):
         if self.plugin._admin_sessions_dirty and time.time() - self.plugin._admin_sessions_last_save >= self.plugin._admin_sessions_save_interval:

@@ -9,7 +9,8 @@ from .config_manager import ConfigManager, DEFAULT_PRIVATE_CONFIG
 class PrivateModule(BaseModule):
     def __init__(self, plugin, context, config):
         super().__init__(plugin, context, config)
-        self._config_manager = ConfigManager()
+        # v1.2.0: 传入 plugin 以便 ConfigManager 访问 SQLite
+        self._config_manager = ConfigManager(plugin=plugin)
 
     def get_private_config(self, group_id: str = "") -> dict:
         return self._config_manager.get_effective_config(group_id if group_id else None)

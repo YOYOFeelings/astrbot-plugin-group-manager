@@ -20,46 +20,44 @@ class CheckinModule(BaseModule):
         self._checkin_last_save: float = time.time()
         self._checkin_save_interval = 30
         self._data_lock = asyncio.Lock()
+        # v1.2.0: 从 SQLite 加载打卡数据，保持内存结构与旧版一致
         self.checkin_data = self._load_checkin_data()
 
     def _get_checkin_file(self):
+        """兼容旧代码：返回旧 JSON 文件路径（v1.2.0 实际不使用）"""
         return os.path.join(DATA_DIR, "checkins.json")
 
     def _load_checkin_data(self):
-        checkin_file = self._get_checkin_file()
-        if os.path.exists(checkin_file):
-            try:
-                with open(checkin_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.warning(f"[{PLUGIN_NAME}] 加载打卡数据失败: {e}")
-        return {"groups": {}}
+        """v1.2.0: 从 SQLite 加载打卡数据，结构保持与旧版一致 {groups: {gid: {users: {uid: data}}}}"""
+        data = {"groups": {}}
+        try:
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return data
+            blob = db.ns_get("plugin_blob", "checkin_data", None)
+            if blob and isinstance(blob, dict):
+                data = blob
+        except Exception as e:
+            logger.warning(f"[{PLUGIN_NAME}] 加载打卡数据失败: {e}")
+        data.setdefault("groups", {})
+        return data
 
     def _save_checkin_data(self, force: bool = False):
+        """v1.2.0: 将打卡数据持久化到 SQLite（整体 JSON blob）"""
         now = time.time()
         if not force:
             if now - self._checkin_last_save < self._checkin_save_interval:
                 self._checkin_dirty = True
                 return
-        checkin_file = self._get_checkin_file()
-        tmp_path = None
         try:
-            with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", dir=DATA_DIR,
-                delete=False, suffix=".tmp"
-            ) as tmp:
-                json.dump(self.checkin_data, tmp, ensure_ascii=False, indent=2)
-                tmp_path = tmp.name
-            os.replace(tmp_path, checkin_file)
+            db = getattr(self.plugin, "db", None)
+            if db is None:
+                return
+            db.ns_set("plugin_blob", "checkin_data", self.checkin_data)
             self._checkin_dirty = False
             self._checkin_last_save = now
         except Exception as e:
             logger.warning(f"[{PLUGIN_NAME}] 保存打卡数据失败: {e}")
-            if tmp_path and os.path.exists(tmp_path):
-                try:
-                    os.unlink(tmp_path)
-                except Exception:
-                    pass
 
     def _maybe_flush_checkin(self):
         if self._checkin_dirty and time.time() - self._checkin_last_save >= self._checkin_save_interval:
